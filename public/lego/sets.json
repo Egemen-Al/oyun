@@ -14,6 +14,13 @@
   "image": "sets/40866-1.png"
  },
  {
+  "num": "10267-1",
+  "name": "Zencefilli Kurabiye Evi",
+  "parts": 1461,
+  "bags": 30,
+  "image": "sets/10267-1.png"
+ },
+ {
   "num": "40138-1",
   "name": "Noel Treni",
   "parts": 227,
@@ -54,5 +61,89 @@
   "parts": 34,
   "bags": 1,
   "image": "sets/561412-1.png"
+ },
+ {
+  "num": "8123-1",
+  "name": "Ferrari F1 Yarış Arabaları",
+  "parts": 136,
+  "bags": 3,
+  "image": "sets/8123-1.png"
+ },
+ {
+  "num": "2556-1",
+  "name": "Ferrari Formula 1 (büyük model)",
+  "parts": 612,
+  "bags": 13,
+  "image": "sets/2556-1.png"
+ },
+ {
+  "num": "6604-1",
+  "name": "Formula 1 Yarışçısı",
+  "parts": 37,
+  "bags": 1,
+  "image": "sets/6604-1.png"
+ },
+ {
+  "num": "30572-1",
+  "name": "Yarış Arabası",
+  "parts": 68,
+  "bags": 2,
+  "image": "sets/30572-1.png"
+ },
+ {
+  "num": "75892-1",
+  "name": "McLaren Senna",
+  "parts": 223,
+  "bags": 5,
+  "image": "sets/75892-1.png"
+ },
+ {
+  "num": "75878-1",
+  "name": "Bugatti Chiron",
+  "parts": 197,
+  "bags": 4,
+  "image": "sets/75878-1.png"
+ },
+ {
+  "num": "75895-1",
+  "name": "1974 Porsche 911 Turbo",
+  "parts": 176,
+  "bags": 4,
+  "image": "sets/75895-1.png"
+ },
+ {
+  "num": "76897-1",
+  "name": "1985 Audi Sport quattro S1",
+  "parts": 262,
+  "bags": 6,
+  "image": "sets/76897-1.png"
+ },
+ {
+  "num": "75870-1",
+  "name": "Chevrolet Corvette Z06",
+  "parts": 380,
+  "bags": 8,
+  "image": "sets/75870-1.png"
+ },
+ {
+  "num": "10248-1",
+  "name": "Ferrari F40",
+  "parts": 1157,
+  "bags": 24,
+  "image": "sets/10248-1.png"
+ },
+ {
+  "num": "10295-1",
+  "name": "Porsche 911 Turbo ve Targa",
+  "parts": 1277,
+  "bags": 29,
+  "image": "sets/10295-1.png"
+ },
+ {
+  "num": "42115-1",
+  "name": "Lamborghini Sián FKP 37",
+  "parts": 3914,
+  "bags": 76,
+  "image": "sets/42115-1.png"
  }
 ]

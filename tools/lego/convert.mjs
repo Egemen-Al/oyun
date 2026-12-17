@@ -31,8 +31,11 @@ const BASIC = {
 
 // Mağazadaki setler: dosya adı → Türkçe ad (LDraw OMR, CC BY)
 const SETS = {
-  '40776-1': 'Sıcak Çikolata Standı', '40866-1': "Noel Baba'nın Kızağı", '40138-1': 'Noel Treni', '60083-1': 'Kar Küreme Kamyonu',
-  '349-1': 'İsviçre Dağ Evi', '4533-1': 'Ray Kar Temizleyici', '30028-1': 'Kapı Çelengi', '561412-1': 'Yılbaşı Ağacı',
+  '40776-1': 'Sıcak Çikolata Standı', '40866-1': "Noel Baba'nın Kızağı", '10267-1': 'Zencefilli Kurabiye Evi', '40138-1': 'Noel Treni',
+  '60083-1': 'Kar Küreme Kamyonu', '349-1': 'İsviçre Dağ Evi', '4533-1': 'Ray Kar Temizleyici', '30028-1': 'Kapı Çelengi', '561412-1': 'Yılbaşı Ağacı',
+  '8123-1': 'Ferrari F1 Yarış Arabaları', '2556-1': 'Ferrari Formula 1 (büyük model)', '6604-1': 'Formula 1 Yarışçısı', '30572-1': 'Yarış Arabası',
+  '75892-1': 'McLaren Senna', '75878-1': 'Bugatti Chiron', '75895-1': '1974 Porsche 911 Turbo', '76897-1': '1985 Audi Sport quattro S1',
+  '75870-1': 'Chevrolet Corvette Z06', '10248-1': 'Ferrari F40', '10295-1': 'Porsche 911 Turbo ve Targa', '42115-1': 'Lamborghini Sián FKP 37',
 };
 
 const cache = new Map();
@@ -69,6 +72,24 @@ function pack(m) {
 const manifest = {};
 let totalBytes = 0;
 const warned = new Set();
+// LDraw açıklamasını (ilk satır) kısa Türkçe ada çevir: "Plate  2 x  4" → "Plaka 2x4"
+const WORDS = [
+  [/^~?Brick/i, 'Tuğla'], [/^~?Plate/i, 'Plaka'], [/^~?Tile/i, 'Karo'], [/^~?Slope/i, 'Eğim'], [/^~?Wedge/i, 'Kama'], [/^~?Window/i, 'Pencere'],
+  [/^~?Door/i, 'Kapı'], [/^~?Wheel/i, 'Tekerlek'], [/^~?Tyre|^~?Tire/i, 'Lastik'], [/^~?Minifig/i, 'Figür'], [/^~?Technic/i, 'Teknik'],
+  [/^~?Bar/i, 'Çubuk'], [/^~?Panel/i, 'Panel'], [/^~?Hinge/i, 'Menteşe'], [/^~?Cylinder/i, 'Silindir'], [/^~?Cone/i, 'Koni'], [/^~?Arch/i, 'Kemer'],
+  [/^~?Bracket/i, 'Köşebent'], [/^~?Windscreen/i, 'Ön cam'], [/^~?Vehicle/i, 'Araç'], [/^~?Flag/i, 'Bayrak'], [/^~?Plant/i, 'Bitki'], [/^~?Dish/i, 'Çanak'],
+];
+function trName(file, fallback) {
+  const src = resolve(file, false);
+  const first = src?.split(/\r?\n/).find((l) => l.trim().startsWith('0 '))?.replace(/^0\s+/, '').trim();
+  if (!first) return fallback;
+  let t = first.replace(/\s+/g, ' ').replace(/(\d) x (\d)/g, '$1x$2').replace(/(\d) x (\d)/g, '$1x$2');
+  for (const [re, w] of WORDS) if (re.test(t)) { t = t.replace(re, w); break; }
+  t = t.replace(/^~/, '').replace(/ with /gi, ', ').replace(/\bRound\b/gi, 'yuvarlak').replace(/\bCurved\b/gi, 'kavisli').replace(/\bInverted\b/gi, 'ters')
+    .replace(/\bModified\b/gi, 'özel').replace(/\bCorner\b/gi, 'köşe').replace(/\bHole(s)?\b/gi, 'delikli').replace(/\bStuds?\b/gi, 'tıkırtı').replace(/\bPattern\b/gi, 'desenli');
+  return t.length > 42 ? t.slice(0, 40) + '…' : t;
+}
+
 function convertPart(file, id, name) {
   if (manifest[id]) return true;
   if (!resolve(file, false)) { if (!warned.has(file)) console.warn('yok:', file); warned.add(file); return false; }
@@ -101,7 +122,7 @@ for (const [num, name] of Object.entries(SETS)) {
   if (!existsSync(path)) { console.warn('set yok:', num); continue; }
   const mpd = parseMpd(readFileSync(path, 'utf8'));
   embedded = new Map([...mpd.files].filter(([k]) => k.endsWith('.dat')).map(([k, v]) => [k, v.join('\n')]));
-  const items = expandModel(mpd).filter((it) => convertPart(it.file, partKey(num, it.file, embedded), it.file.replace(/\.dat$/, '')));
+  const items = expandModel(mpd).filter((it) => convertPart(it.file, partKey(num, it.file, embedded), trName(it.file, it.file.replace(/\.dat$/, ''))));
   for (const it of items) it.part = partKey(num, it.file, embedded);
   const bags = splitBags(items);
   const out = {

@@ -23,6 +23,10 @@ export class WorldView {
   private chunks = new Map<string, ChunkData>();
   private meshes = new Map<string, THREE.Object3D>();
   private atlasTex!: THREE.Texture;
+  atlasJson: AtlasJson | null = null;
+  private remesher: Worker | null = null;
+  private dirty = new Set<string>();
+  private busy = false;
 
   constructor(private scene: THREE.Scene, private baseUrl: string) {
     scene.add(this.group);
@@ -73,6 +77,7 @@ export class WorldView {
     applyEdits(this.chunks, region.origin, region.palette);
 
     // Mesh'leri worker'larda üret
+    this.atlasJson = atlas;
     const workers = Array.from({ length: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) },
       () => new Worker(new URL('./mesher.worker.ts', import.meta.url), { type: 'module' }));
     for (const w of workers) w.postMessage({ type: 'init', palette: region.palette, atlas } satisfies WorkerIn);
@@ -172,6 +177,63 @@ export class WorldView {
     const c = this.chunks.get(`${lx >> 4},${lz >> 4}`);
     if (!c || ly < 0 || ly >= c.height) return this.defs[0];
     return this.defs[c.blocks[(ly * 16 + (lz & 15)) * 16 + (lx & 15)]] ?? this.defs[0];
+  }
+
+  /** Paletteki blok adının sırası; yoksa -1 */
+  blockId(name: string): number { return this.region.palette.indexOf(name); }
+  blockName(x: number, y: number, z: number): string { return this.region.palette[this.idAt(x, y, z)] ?? 'minecraft:air'; }
+  get palette(): readonly string[] { return this.region.palette; }
+
+  private idAt(x: number, y: number, z: number): number {
+    const [ox, oy, oz] = this.region.origin;
+    const lx = Math.floor(x) - ox, ly = Math.floor(y) - oy, lz = Math.floor(z) - oz;
+    const c = this.chunks.get(`${lx >> 4},${lz >> 4}`);
+    if (!c || ly < 0 || ly >= c.height) return 0;
+    return c.blocks[(ly * 16 + (lz & 15)) * 16 + (lx & 15)];
+  }
+
+  /** Yapı modu: bloğu değiştirir ve o parçanın (kenardaysa komşunun da) görüntüsünü yeniden kurar. */
+  setBlock(x: number, y: number, z: number, id: number): boolean {
+    const [ox, oy, oz] = this.region.origin;
+    const lx = Math.floor(x) - ox, ly = Math.floor(y) - oy, lz = Math.floor(z) - oz;
+    const cx = lx >> 4, cz = lz >> 4;
+    const c = this.chunks.get(`${cx},${cz}`);
+    if (!c || ly < 0 || ly >= c.height || id < 0 || id >= this.region.palette.length) return false;
+    const i = (ly * 16 + (lz & 15)) * 16 + (lx & 15);
+    if (c.blocks[i] === id) return false;
+    c.blocks[i] = id;
+    this.dirty.add(`${cx},${cz}`);
+    if ((lx & 15) === 0) this.dirty.add(`${cx - 1},${cz}`);
+    if ((lx & 15) === 15) this.dirty.add(`${cx + 1},${cz}`);
+    if ((lz & 15) === 0) this.dirty.add(`${cx},${cz - 1}`);
+    if ((lz & 15) === 15) this.dirty.add(`${cx},${cz + 1}`);
+    this.pump();
+    return true;
+  }
+
+  private pump() {
+    if (this.busy || !this.dirty.size || !this.atlasJson) return;
+    if (!this.remesher) {
+      this.remesher = new Worker(new URL('./mesher.worker.ts', import.meta.url), { type: 'module' });
+      this.remesher.postMessage({ type: 'init', palette: this.region.palette, atlas: this.atlasJson } satisfies WorkerIn);
+      this.remesher.onmessage = (ev: MessageEvent<WorkerOut>) => {
+        const old = this.meshes.get(ev.data.key);
+        this.addMesh(ev.data);
+        if (old) {
+          this.group.remove(old);
+          old.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+        }
+        this.busy = false;
+        this.pump();
+      };
+    }
+    const key = this.dirty.values().next().value as string;
+    this.dirty.delete(key);
+    const [cx, cz] = key.split(',').map(Number);
+    const g = (a: number, b: number) => this.chunks.get(`${a},${b}`);
+    if (!g(cx, cz)) { this.pump(); return; }
+    this.busy = true;
+    this.remesher.postMessage({ type: 'mesh', key, chunk: g(cx, cz)!, px: g(cx + 1, cz), nx: g(cx - 1, cz), pz: g(cx, cz + 1), nz: g(cx, cz - 1) } satisfies WorkerIn);
   }
 
   /** Oyuncu çarpışması için: blok koordinatındaki kutular. */

@@ -53,11 +53,11 @@ export class ShopUI {
       else if (e.code === 'KeyE' && !e.repeat && !this.open) { e.preventDefault(); this.toggleInv(); }
       else if (e.code === 'Escape' && this.invOpen) this.toggleInv(false);
       else if (e.code === 'KeyR' && !e.repeat && !this.open) this.hand.rot = (this.hand.rot + 1) % 4;
-      else if (/^Digit[1-9]$/.test(e.code) && !this.open) this.select(+e.code.slice(5) - 1);
+      else if (/^Digit[1-9]$/.test(e.code) && !this.open && !document.body.classList.contains('yapi-modu')) this.select(+e.code.slice(5) - 1);
     });
     hooks.canvas.addEventListener('click', () => { if (hooks.locked()) this.place(); });
     window.addEventListener('wheel', (e) => {
-      if (!hooks.locked() || !this.lines.length) return;
+      if (!hooks.locked() || !this.lines.length || document.body.classList.contains('yapi-modu')) return;
       const cur = this.selIndex();
       const step = e.deltaY > 0 ? 1 : -1;
       for (let k = 1; k <= this.lines.length; k++) {
@@ -81,7 +81,7 @@ export class ShopUI {
     const set = this.bm.mySet();
     this.invOpen = (force ?? !this.invOpen) && !!set;
     this.invPanel.hidden = !this.invOpen;
-    this.hand.hidden = this.invOpen || this.open;
+    this.hand.hidden = this.invOpen || this.open || document.body.classList.contains('yapi-modu');
     if (this.invOpen) this.renderInv();
     this.hooks.setOpen(this.invOpen);
   }
@@ -115,7 +115,7 @@ export class ShopUI {
     this.open = force ?? !this.open;
     this.panel.hidden = !this.open;
     if (this.open) { this.renderShop(); if (this.invOpen) { this.invOpen = false; this.invPanel.hidden = true; } }
-    this.hand.hidden = this.open || this.invOpen;
+    this.hand.hidden = this.open || this.invOpen || document.body.classList.contains('yapi-modu');
     this.hooks.setOpen(this.open);
   }
 
@@ -132,6 +132,7 @@ export class ShopUI {
   }
 
   private place() {
+    if (document.body.classList.contains('yapi-modu')) return;
     if (this.hand.click()) return;
     if (this.hand.selected && this.bm.mySet() && !this.bm.mine()?.doneAt && this.hand.hit) this.flash('Sarı yere bak, yeşile dönünce tıkla');
   }

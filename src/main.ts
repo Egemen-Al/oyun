@@ -16,6 +16,8 @@ import { BuildManager } from './lego/buildManager';
 import { ShopUI } from './ui/shop';
 import { Hand } from './lego/hand';
 import { supabaseBuildStore } from './net/buildStore';
+import { BuildMode, type BlockEdit } from './world/buildMode';
+import { loadBlocks, saveBlock } from './net/blockStore';
 import { exclusivePanels } from './ui/panels';
 import { BUILD_AREA } from './world/edits';
 import { Chat } from './ui/chat';
@@ -171,6 +173,18 @@ world.load().then(async () => {
     chatIn.yaw = p.to.yaw;
     chatIn.pitch = 0;
   });
+  // Yapı modu: blok koy/kır, herkese gider, Supabase'te saklanır
+  const buildHooks = {
+    canvas, touch: chatIn.touch,
+    locked: () => document.pointerLockElement === canvas,
+    player: () => player.position,
+    send: (e: BlockEdit) => { kanal?.blokGonder(e); void saveBlock(e, ben?.id ?? null); },
+    onToggle: (_on: boolean) => {},
+  };
+  const buildMode = new BuildMode(world, camera, buildHooks, import.meta.env.BASE_URL + 'textures/atlas.png?v=' + __VERI__, world.atlasJson!);
+  if (kanal) kanal.onBlok = (e) => buildMode.apply(e);
+  Object.assign(window, { buildMode });
+  void loadBlocks(!!ben).then((list) => { for (const e of list) buildMode.apply(e); });
   // Mağaza ve yapım: herkes kendi setini yapar, Supabase kanalıyla öteki de görür
   let builds: BuildManager | null = null;
   let tickBuild = () => {};
@@ -180,6 +194,7 @@ world.load().then(async () => {
     await bm.init();
     builds = bm;
     const hand = new Hand(scene, lv, bm, world.boxesAt);
+    buildMode.hooks.onToggle = (on) => { hand.hidden = on; };
     const ui = new ShopUI(bm, lv, hand, {
       touch: chatIn.touch,
       canvas,

@@ -119,3 +119,18 @@ body.dokunmatik-cihaz .slot { width: 46px; height: 46px; }
 .env-kutu.secili { border-color: #ffe27a; }
 .env-kutu.bitti { opacity: 0.35; }
 .cubuk-envanter { min-height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: #ffffff22; color: #eef3ff; font: 600 12px system-ui, sans-serif; cursor: pointer; }
+/* yapı modu */
+.yapi-dugme { position: fixed; top: max(12px, env(safe-area-inset-top)); right: calc(max(12px, env(safe-area-inset-right)) + 168px); width: 48px; height: 48px; border-radius: 14px; border: 1px solid #ffffff55; background: #1a2238aa; backdrop-filter: blur(8px); font-size: 22px; cursor: pointer; pointer-events: auto; z-index: 6; }
+.yapi-dugme.acik { background: #ffe27a; border-color: #ffe27a; }
+.blok-cubuk { position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); max-width: min(720px, calc(100vw - 24px)); padding: 8px 10px 10px; border-radius: 14px; background: #141a2ed9; color: #eef3ff; font: 13px system-ui, sans-serif; pointer-events: auto; display: flex; flex-direction: column; gap: 6px; }
+.blok-cubuk[hidden], .blok-dokunma[hidden] { display: none; }
+.blok-cubuk .slot canvas { width: 100%; height: 100%; image-rendering: pixelated; border-radius: 6px; }
+body.yapi-modu .yapim-cubuk, body.yapi-modu .yapim-ipucu, body.yapi-modu .yapim-tak { display: none; }
+.blok-dokunma { position: fixed; z-index: 6; right: max(12px, env(safe-area-inset-right)); top: calc(50% - 30px); display: flex; flex-direction: column; gap: 10px; }
+.blok-dokunma button { min-width: 84px; min-height: 52px; border: 0; border-radius: 14px; font: 700 17px system-ui, sans-serif; pointer-events: auto; }
+.blok-dokunma button:first-child { background: #ff9b8a; color: #2a1010; }
+.blok-dokunma button:last-child { background: #7dffa0; color: #10131c; }
+body.dokunmatik-cihaz .yapi-dugme { right: max(12px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 112px); }
+body.dokunmatik-cihaz .blok-cubuk { width: calc(100vw - 24px); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 196px); }
+@media (orientation: landscape) { body.dokunmatik-cihaz .blok-cubuk { width: auto; max-width: calc(100vw - 300px); bottom: max(8px, env(safe-area-inset-bottom)); } }
+body.dokunmatik-cihaz .magaza-panel { top: calc(max(12px, env(safe-area-inset-top)) + 168px); }

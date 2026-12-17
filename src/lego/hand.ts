@@ -50,6 +50,7 @@ export class Hand {
 
     this.canPlace = false;
     this.hint = '';
+    if (this.hidden) { this.lv.setGhost('el', null); this.lv.setGhost('hedef', null); return; }
     this.firstOrigin = null;
     const s = this.bm.mine(), set = this.bm.mySet();
     const sel = this.selected;

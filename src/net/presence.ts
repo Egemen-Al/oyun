@@ -2,6 +2,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { sb, type Oyuncu } from './supabase';
 import type { BuildState } from '../lego/sets';
+import type { BlockEdit } from '../world/buildMode';
 
 export interface Konum { id: string; x: number; y: number; z: number; yaw: number; uc?: boolean; k?: 'kiz' | 'erkek' }
 export interface Kisi { id: string; ad: string; renk: string }
@@ -16,6 +17,8 @@ export class DunyaKanali {
   /** LEGO yapımı: hangi set, kaç parça takıldı */
   onYapim: (s: BuildState) => void = () => {};
   private yapim: BuildState | null = null;
+  /** yapı modu: konulan/kırılan blok */
+  onBlok: (e: BlockEdit) => void = () => {};
 
   constructor(private ben: Oyuncu) {
     this.ch = sb.channel('dunya', { config: { private: true, presence: { key: ben.id }, broadcast: { self: false } } });
@@ -27,6 +30,10 @@ export class DunyaKanali {
       .on('broadcast', { event: 'yapim' }, ({ payload }) => {
         const s = payload as BuildState;
         if (s && s.id !== ben.id && typeof s.num === 'string' && Array.isArray(s.takilan)) this.onYapim(s);
+      })
+      .on('broadcast', { event: 'blok' }, ({ payload }) => {
+        const e = payload as BlockEdit;
+        if (e && [e.x, e.y, e.z].every(Number.isInteger) && typeof e.b === 'string') this.onBlok(e);
       })
       .on('presence', { event: 'join' }, ({ newPresences }) => {
         for (const p of newPresences as unknown as Kisi[]) if (p.id !== ben.id) this.onKatildi(p);
@@ -61,5 +68,9 @@ export class DunyaKanali {
   yapimGonder(s: BuildState) {
     this.yapim = s;
     this.ch.send({ type: 'broadcast', event: 'yapim', payload: s });
+  }
+
+  blokGonder(e: BlockEdit) {
+    this.ch.send({ type: 'broadcast', event: 'blok', payload: e });
   }
 }

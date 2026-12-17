@@ -7,7 +7,8 @@ export const GATE = { x0: -168, x1: -168, y0: 0, y1: 4, z0: -152, z1: -149 };
 /** LEGO birleştirme alanı: köy duvarının doğusundaki düzlük. Giriş kapının önünde, iki yanında ışık sütunu. */
 export const BUILD_AREA = {
   // Egemen'in evi (x -152..-137, z -192..-178) ve yanındaki ağaç (z -174..-166) dışarıda kalsın diye güneye çekildi
-  x0: -167, x1: -56, z0: -163, z1: -89, groundY: 0,
+  // 2026-12-18: doğuda harita sınırına (x -50), güneyde duvarın bittiği yere (z 100) kadar genişletildi
+  x0: -167, x1: -50, z0: -163, z1: 100, groundY: 0,
   beams: [
     { x: -164.5, z: -154.5, color: '#9fd8ff' },
     { x: -164.5, z: -146.5, color: '#ffd6a0' },
