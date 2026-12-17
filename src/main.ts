@@ -96,6 +96,7 @@ world.load().then(() => {
   input = new InputManager(canvas);
   input.sensitivity = settings.sensitivity;
   input.yaw = world.spawnYaw;
+  input.pitch = 0;
   const cross = document.createElement('div');
   cross.className = 'nisangah';
   cross.innerHTML = '<svg viewBox="0 0 26 26" width="26" height="26"><g stroke="#111" stroke-width="3" stroke-linecap="round"><path d="M13 3v6M13 17v6M3 13h6M17 13h6"/></g></svg>';

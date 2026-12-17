@@ -20,6 +20,9 @@ export class PlayerController {
   private lastJumpDown = -1;
   private jumpWas = false;
   private time = 0;
+  /** yatay hız (blok/sn); hedef hıza üstel yaklaşır → uçarken süzülme, yürürken çok hafif ivme */
+  private vx = 0;
+  private vz = 0;
 
   constructor(private opts: { boxesAt: BoxesAt; spawn: Vec3; minY: number }) {
     this.spawn = { ...opts.spawn };
@@ -47,18 +50,29 @@ export class PlayerController {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     this.sprinting = input.sprint && mz < -0.3;
     const sp = this.flying ? (this.sprinting ? FLY_SPRINT : FLY) : this.sprinting ? SPRINT : SPEED;
-    const wx = (mx * c + mz * s) * sp, wz = (-mx * s + mz * c) * sp;
+    const tx = (mx * c + mz * s) * sp, tz = (-mx * s + mz * c) * sp;
+    // Minecraft hissi: yerde neredeyse anında, havada biraz, uçarken belirgin süzülme
+    const kh = this.flying ? 5 : this.onGround ? 30 : 10;
+    const fh = Math.exp(-kh * dt);
+    this.vx = tx + (this.vx - tx) * fh;
+    this.vz = tz + (this.vz - tz) * fh;
+    const wx = this.vx, wz = this.vz;
 
     if (this.flying) {
-      this.velocityY = (input.jump ? FLY_UP : 0) - (input.down ? FLY_UP : 0);
+      const ty = (input.jump ? FLY_UP : 0) - (input.down ? FLY_UP : 0);
+      this.velocityY = ty + (this.velocityY - ty) * Math.exp(-6 * dt);
     } else {
       if (input.jump && this.onGround) this.velocityY = JUMP;
       this.velocityY -= GRAVITY * dt;
       if (this.velocityY < -60) this.velocityY = -60;
     }
 
+    const before = this.position;
     const r = moveAABB(this.position, SIZE, { x: wx * dt, y: this.velocityY * dt, z: wz * dt }, this.opts.boxesAt, this.onGround);
     this.position = r.pos;
+    // duvara çarpınca o yöndeki hız sıfırlanır (süzülürken duvara yapışıp kaymasın)
+    if (Math.abs(r.pos.x - before.x) + 1e-6 < Math.abs(wx * dt)) this.vx = (r.pos.x - before.x) / dt;
+    if (Math.abs(r.pos.z - before.z) + 1e-6 < Math.abs(wz * dt)) this.vz = (r.pos.z - before.z) / dt;
     this.onGround = r.onGround;
     if (this.flying && r.onGround) this.flying = false;
     if (r.onGround || r.hitHead) this.velocityY = r.onGround ? 0 : Math.min(0, this.velocityY);
@@ -69,6 +83,8 @@ export class PlayerController {
   respawn() {
     this.position = { ...this.spawn };
     this.velocityY = 0;
+    this.vx = this.vz = 0;
+    this.flying = false;
   }
 
   eye(): Vec3 { return { x: this.position.x, y: this.position.y + EYE, z: this.position.z }; }

@@ -27,4 +27,6 @@ export function applyEdits(chunks: Map<string, ChunkData>, origin: [number, numb
 }
 
 /** Egemen'in seçtiği doğma noktası (blok koordinatı, ekranın sol üstünde görünen değerler). null ise dünya dosyasındaki kullanılır. */
-export const SPAWN_OVERRIDE: { x: number; y: number; z: number; yaw?: number } | null = null;
+export const SPAWN_OVERRIDE: { x: number; y: number; z: number; yaw?: number } | null =
+  // Egemen'in seçtiği kare: kemerli kapıdan meydana bakan yol, batıya dönük (2026-12-17)
+  { x: -360, y: 0, z: -149, yaw: Math.PI / 2 };
