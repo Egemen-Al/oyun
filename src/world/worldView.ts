@@ -1,0 +1,149 @@
+// Dünyayı yükler, parçaları worker'larda mesh'e çevirip sahneye ekler.
+import * as THREE from 'three';
+import { resolveBlock, type BlockDef } from './blocks';
+import { loadChunk, type ChunkData } from './chunk';
+import type { AtlasJson, MeshPart } from './mesher';
+import type { WorkerIn, WorkerOut } from './mesher.worker';
+
+interface Region { origin: [number, number, number]; size: [number, number, number]; chunk: number; palette: string[]; spawn: [number, number, number] }
+
+export class WorldView {
+  readonly spawn = new THREE.Vector3();
+  readonly bounds = new THREE.Box3();
+  readonly group = new THREE.Group();
+  materials!: { opaque: THREE.MeshLambertMaterial | THREE.MeshStandardMaterial; cutout: THREE.Material; transparent: THREE.Material };
+  viewDistance = 160;
+  onProgress?: (done: number, total: number) => void;
+
+  private region!: Region;
+  private defs: BlockDef[] = [];
+  private chunks = new Map<string, ChunkData>();
+  private meshes = new Map<string, THREE.Object3D>();
+  private atlasTex!: THREE.Texture;
+
+  constructor(private scene: THREE.Scene, private baseUrl: string) {
+    scene.add(this.group);
+  }
+
+  async load(): Promise<void> {
+    const [region, atlas] = await Promise.all([
+      fetch(this.baseUrl + 'world/region.json').then((r) => r.json() as Promise<Region>),
+      fetch(this.baseUrl + 'textures/atlas.json').then((r) => r.json() as Promise<AtlasJson>),
+    ]);
+    this.region = region;
+    this.defs = region.palette.map(resolveBlock);
+    const [ox, oy, oz] = region.origin, [sx, sy, sz] = region.size;
+    this.bounds.set(new THREE.Vector3(ox, oy, oz), new THREE.Vector3(ox + sx, oy + sy, oz + sz));
+    this.spawn.set(region.spawn[0] + 0.5, region.spawn[1], region.spawn[2] + 0.5);
+
+    this.atlasTex = await new THREE.TextureLoader().loadAsync(this.baseUrl + 'textures/atlas.png');
+    const t = this.atlasTex;
+    t.flipY = false;
+    t.magFilter = THREE.NearestFilter;
+    t.minFilter = THREE.NearestMipmapLinearFilter;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    this.makeMaterials(false);
+
+    const n = sx / 16, m = sz / 16;
+    const order: [number, number][] = [];
+    for (let cx = 0; cx < n; cx++) for (let cz = 0; cz < m; cz++) order.push([cx, cz]);
+    const scx = (region.spawn[0] - ox) / 16, scz = (region.spawn[2] - oz) / 16;
+    order.sort((a, b) => Math.hypot(a[0] - scx, a[1] - scz) - Math.hypot(b[0] - scx, b[1] - scz));
+
+    // Veriyi sırayla indir (aynı anda 12 istek)
+    let next = 0, loaded = 0;
+    await Promise.all(Array.from({ length: 12 }, async () => {
+      while (next < order.length) {
+        const [cx, cz] = order[next++];
+        const c = await loadChunk(`${this.baseUrl}world/chunks/c_${cx}_${cz}.bin.gz`, cx, cz, sy);
+        this.chunks.set(`${cx},${cz}`, c);
+        this.onProgress?.(++loaded, order.length * 2);
+      }
+    }));
+
+    // Mesh'leri worker'larda üret
+    const workers = Array.from({ length: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) },
+      () => new Worker(new URL('./mesher.worker.ts', import.meta.url), { type: 'module' }));
+    for (const w of workers) w.postMessage({ type: 'init', palette: region.palette, atlas } satisfies WorkerIn);
+    let q = 0, meshed = 0;
+    await Promise.all(workers.map((w) => new Promise<void>((resolve) => {
+      const send = () => {
+        if (q >= order.length) { w.terminate(); resolve(); return; }
+        const [cx, cz] = order[q++];
+        const g = (a: number, b: number) => this.chunks.get(`${a},${b}`);
+        w.postMessage({ type: 'mesh', key: `${cx},${cz}`, chunk: g(cx, cz)!, px: g(cx + 1, cz), nx: g(cx - 1, cz), pz: g(cx, cz + 1), nz: g(cx, cz - 1) } satisfies WorkerIn);
+      };
+      w.onmessage = (ev: MessageEvent<WorkerOut>) => {
+        this.addMesh(ev.data);
+        this.onProgress?.(order.length + ++meshed, order.length * 2);
+        send();
+      };
+      send();
+    })));
+  }
+
+  makeMaterials(standard: boolean) {
+    const Mat = standard ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
+    const extra = standard ? { roughness: 0.92, metalness: 0 } : {};
+    const opaque = new Mat({ map: this.atlasTex, vertexColors: true, ...extra });
+    const cutout = new Mat({ map: this.atlasTex, vertexColors: true, alphaTest: 0.5, ...extra });
+    const transparent = new Mat({ map: this.atlasTex, vertexColors: true, transparent: true, depthWrite: false, ...extra });
+    const old = this.materials;
+    this.materials = { opaque, cutout, transparent };
+    for (const obj of this.meshes.values()) obj.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.material = this.materials[o.userData.kind as 'opaque' | 'cutout' | 'transparent'];
+    });
+    if (old) { old.opaque.dispose(); old.cutout.dispose(); old.transparent.dispose(); }
+  }
+
+  private addMesh(m: WorkerOut) {
+    const [cx, cz] = m.key.split(',').map(Number);
+    const [ox, oy, oz] = this.region.origin;
+    const g = new THREE.Group();
+    g.position.set(ox + cx * 16, oy, oz + cz * 16);
+    for (const kind of ['opaque', 'cutout', 'transparent'] as const) {
+      const part: MeshPart = m.mesh[kind];
+      if (!part.indices.length) continue;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(part.positions, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(part.normals, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(part.uvs, 2));
+      geo.setAttribute('color', new THREE.BufferAttribute(part.colors, 3));
+      geo.setIndex(new THREE.BufferAttribute(part.indices, 1));
+      geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, this.materials[kind]);
+      mesh.userData.kind = kind;
+      mesh.castShadow = kind !== 'transparent';
+      mesh.receiveShadow = true;
+      if (kind === 'transparent') mesh.renderOrder = 1;
+      mesh.matrixAutoUpdate = false;
+      g.add(mesh);
+    }
+    g.updateMatrixWorld(true);
+    g.matrixAutoUpdate = false;
+    this.meshes.set(m.key, g);
+    this.group.add(g);
+  }
+
+  update(camera: THREE.Camera) {
+    const p = camera.position;
+    for (const [key, g] of this.meshes) {
+      const [cx, cz] = key.split(',').map(Number);
+      const x = this.region.origin[0] + cx * 16 + 8, z = this.region.origin[2] + cz * 16 + 8;
+      g.visible = Math.hypot(x - p.x, z - p.z) < this.viewDistance + 12;
+    }
+  }
+
+  blockDefAt(x: number, y: number, z: number): BlockDef {
+    const [ox, oy, oz] = this.region.origin;
+    const lx = Math.floor(x) - ox, ly = Math.floor(y) - oy, lz = Math.floor(z) - oz;
+    const c = this.chunks.get(`${lx >> 4},${lz >> 4}`);
+    if (!c || ly < 0 || ly >= c.height) return this.defs[0];
+    return this.defs[c.blocks[(ly * 16 + (lz & 15)) * 16 + (lx & 15)]] ?? this.defs[0];
+  }
+
+  isSolid(x: number, y: number, z: number): boolean {
+    return this.blockDefAt(x, y, z).solid;
+  }
+}
