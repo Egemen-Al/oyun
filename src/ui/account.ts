@@ -19,7 +19,9 @@ export function mountAccountPanel(ben: Oyuncu) {
   let liste: Satir[] = [];
   let mesaj = '';
   const render = () => {
+    const kar = localStorage.getItem('karakter') === 'kiz' ? 'kiz' : 'erkek';
     panel.innerHTML = `<h2>${esc(ben.ad)}${ben.yonetici ? ' <small>yönetici</small>' : ''}</h2>`
+      + `<fieldset><legend>Karakterim</legend><button data-i="karakter" data-v="kiz" aria-pressed="${kar === 'kiz'}">Kız</button><button data-i="karakter" data-v="erkek" aria-pressed="${kar === 'erkek'}">Erkek</button></fieldset>`
       + (ben.yonetici ? `
         <h3>Oyuncular</h3>
         <ul class="oyuncu-liste">${liste.map((o) => `
@@ -51,6 +53,7 @@ export function mountAccountPanel(ben: Oyuncu) {
     const i = b?.dataset.i;
     if (!b || !i) return;
     if (i === 'cikis') { await sb.auth.signOut(); location.reload(); return; }
+    if (i === 'karakter') { localStorage.setItem('karakter', b.dataset.v!); dispatchEvent(new Event('karakter')); render(); return; }
     const o = liste.find((x) => x.id === b.dataset.id);
     if (!o) return;
     if (i === 'sifre') {

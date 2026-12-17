@@ -3,7 +3,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { sb, type Oyuncu } from './supabase';
 import type { BuildState } from '../lego/sets';
 
-export interface Konum { id: string; x: number; y: number; z: number; yaw: number; uc?: boolean }
+export interface Konum { id: string; x: number; y: number; z: number; yaw: number; uc?: boolean; k?: 'kiz' | 'erkek' }
 export interface Kisi { id: string; ad: string; renk: string }
 
 export class DunyaKanali {
@@ -45,6 +45,9 @@ export class DunyaKanali {
   }
 
   /** Her karede çağrılır; değiştiyse saniyede 10 kez, durursa 2 saniyede bir gönderir. */
+  /** benim karakterim (hesap panelinden seçilir) */
+  karakter: 'kiz' | 'erkek' = 'erkek';
+
   konumGonder(now: number, x: number, y: number, z: number, yaw: number, uc: boolean) {
     const l = this.last;
     const moved = Math.abs(l.x - x) + Math.abs(l.y - y) + Math.abs(l.z - z) > 0.02 || Math.abs(l.yaw - yaw) > 0.02;
@@ -52,7 +55,7 @@ export class DunyaKanali {
     this.lastSent = now;
     this.last = { x, y, z, yaw };
     const r = (v: number) => Math.round(v * 100) / 100;
-    this.ch.send({ type: 'broadcast', event: 'konum', payload: { id: this.ben.id, x: r(x), y: r(y), z: r(z), yaw: r(yaw), uc } });
+    this.ch.send({ type: 'broadcast', event: 'konum', payload: { id: this.ben.id, x: r(x), y: r(y), z: r(z), yaw: r(yaw), uc, k: this.karakter } });
   }
 
   yapimGonder(s: BuildState) {

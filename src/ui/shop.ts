@@ -29,6 +29,8 @@ export class ShopUI {
   private toast = el('div', 'yapim-bildirim');
   private hintEl = el('div', 'yapim-ipucu');
   private takBtn = el('button', 'yapim-tak', 'Tak');
+  private invPanel = el('div', 'parca-envanter');
+  private invOpen = false;
   private open = false;
   private lastBag = -2;
   private lines: BagLine[] = [];
@@ -40,13 +42,16 @@ export class ShopUI {
     this.btn.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(); });
     this.panel.hidden = true;
     this.takBtn.hidden = true;
+    this.invPanel.hidden = true;
     this.takBtn.addEventListener('click', () => this.place());
-    document.body.append(this.btn, this.panel, this.bar, this.toast, this.hintEl, this.takBtn);
+    document.body.append(this.btn, this.panel, this.bar, this.toast, this.hintEl, this.takBtn, this.invPanel);
     window.addEventListener('keydown', (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       if (e.code === 'KeyB' && !e.repeat) { e.preventDefault(); this.toggle(); }
       else if (e.code === 'Escape' && this.open) this.toggle(false);
+      else if (e.code === 'KeyE' && !e.repeat && !this.open) { e.preventDefault(); this.toggleInv(); }
+      else if (e.code === 'Escape' && this.invOpen) this.toggleInv(false);
       else if (e.code === 'KeyR' && !e.repeat && !this.open) this.hand.rot = (this.hand.rot + 1) % 4;
       else if (/^Digit[1-9]$/.test(e.code) && !this.open) this.select(+e.code.slice(5) - 1);
     });
@@ -72,10 +77,45 @@ export class ShopUI {
     this.takBtn.hidden = !(this.hooks.touch && h.canPlace);
   }
 
+  toggleInv(force?: boolean) {
+    const set = this.bm.mySet();
+    this.invOpen = (force ?? !this.invOpen) && !!set;
+    this.invPanel.hidden = !this.invOpen;
+    this.hand.hidden = this.invOpen || this.open;
+    if (this.invOpen) this.renderInv();
+    this.hooks.setOpen(this.invOpen);
+  }
+
+  /** E: açık torbanın bütün parçaları büyük resimlerle, adları ve kalanlarıyla; tıklayınca ele alınır */
+  private renderInv() {
+    const p = this.invPanel, set = this.bm.mySet();
+    p.replaceChildren();
+    if (!set) return;
+    const head = el('div', 'magaza-baslik');
+    const bag = this.bm.bag();
+    head.append(el('b', '', `Torba ${bag + 1}/${set.bags.length}`), el('span', '', 'Bir parçaya tıkla, eline alırsın. Takılacağı yer sarı görünür. (E ile kapat)'));
+    const close = el('button', 'kapat', '✕');
+    close.onclick = () => this.toggleInv(false);
+    head.append(close);
+    const grid = el('div', 'envanter-izgara');
+    this.lines.forEach((l, k) => {
+      const b = el('button', 'env-kutu' + (l.left === 0 ? ' bitti' : '') + (k === this.selIndex() ? ' secili' : ''));
+      const name = (this.lv.parts[l.part]?.name ?? l.part).replace(/^\d+-\d+_/, '');
+      const img = el('img');
+      img.alt = name;
+      void this.lv.thumb(l.part, l.color).then((u) => (img.src = u)).catch(() => undefined);
+      b.append(img, el('b', '', `${l.left}/${l.total}`), el('span', '', `${name} · ${this.lv.colors[l.color]?.name ?? ''}`));
+      b.onclick = () => { this.select(k); this.toggleInv(false); };
+      grid.append(b);
+    });
+    p.append(head, grid);
+  }
+
   toggle(force?: boolean) {
     this.open = force ?? !this.open;
     this.panel.hidden = !this.open;
-    if (this.open) this.renderShop();
+    if (this.open) { this.renderShop(); if (this.invOpen) { this.invOpen = false; this.invPanel.hidden = true; } }
+    this.hand.hidden = this.open || this.invOpen;
     this.hooks.setOpen(this.open);
   }
 
@@ -169,8 +209,13 @@ export class ShopUI {
     this.lastBag = bag;
     const head = el('div', 'cubuk-baslik');
     head.append(el('b', '', set.name), el('span', '', ` · Torba ${bag + 1}/${set.bags.length} · ${done.size}/${set.parts}`));
+    const inv = el('button', 'cubuk-envanter', this.hooks.touch ? 'Parçalar' : 'Parçalar (E)');
+    inv.style.marginLeft = 'auto';
+    inv.onclick = (e) => { e.stopPropagation(); this.toggleInv(); };
+    head.append(inv);
     if (s.origin) {
-      const go = el('button', 'cubuk-git', '📍 Setime git');
+      const go = el('button', 'cubuk-git', 'Setime git');
+      go.style.marginLeft = '6px';
       go.onclick = () => this.hooks.goTo(s.origin!);
       head.append(go);
     }

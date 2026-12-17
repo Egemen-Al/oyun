@@ -66,8 +66,8 @@ function applyProfile(p: QualityProfile) {
   snow.setPixelRatio(renderer.getPixelRatio());
   world.viewDistance = p.viewChunks * 16;
   const fog = scene.fog as THREE.Fog;
-  fog.far = world.viewDistance;
-  fog.near = world.viewDistance * 0.45;
+  fog.far = world.viewDistance + 8;
+  fog.near = world.viewDistance * 0.72; // sis yalnızca en uzaktaki parçaları yumuşatsın
   camera.far = world.viewDistance + 40;
   camera.updateProjectionMatrix();
   renderer.shadowMap.enabled = p.shadows;
@@ -133,6 +133,10 @@ world.load().then(async () => {
   if (ben) {
     mountAccountPanel(ben);
     kanal = new DunyaKanali(ben);
+    const k = kanal;
+    const setKar = () => { k.karakter = localStorage.getItem('karakter') === 'kiz' ? 'kiz' : 'erkek'; };
+    setKar();
+    addEventListener('karakter', setKar);
     kanal.onKatildi = (k) => remote.katildi(k);
     kanal.onAyrildi = (id) => remote.ayrildi(id);
     kanal.onKonum = (k) => remote.konum(k, performance.now());

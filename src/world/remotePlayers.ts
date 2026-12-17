@@ -1,9 +1,9 @@
-// Öteki oyuncular: şimdilik basit bir şekil (renkli gövde + bakış yönünü gösteren göz bandı + ad etiketi).
-// Karakterler en son gelecek; o zaman sadece makeBody değişir.
+// Öteki oyuncular: seçtikleri karakter (kız/erkek), hareket animasyonu ve ad etiketi.
 import * as THREE from 'three';
+import { makeCharacter, type CharacterRig, type Karakter } from './character';
 import type { Konum, Kisi } from '../net/presence';
 
-interface Uzak { g: THREE.Group; hedef: THREE.Vector3; hedefYaw: number; sonGorulme: number; ilk: boolean }
+interface Uzak { g: THREE.Group; rig: CharacterRig; kind: Karakter; hedef: THREE.Vector3; hedefYaw: number; sonGorulme: number; ilk: boolean; uc: boolean; once: THREE.Vector3 }
 
 function etiket(ad: string): THREE.Sprite {
   const c = document.createElement('canvas');
@@ -23,18 +23,6 @@ function etiket(ad: string): THREE.Sprite {
   s.scale.set((w / 64) * 0.35, 0.35, 1);
   s.renderOrder = 10;
   return s;
-}
-
-function makeBody(renk: string): THREE.Group {
-  const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: renk, roughness: 0.35, metalness: 0.05 });
-  const govde = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.1, 4, 12), mat);
-  govde.position.y = 0.85;
-  govde.castShadow = true;
-  const bant = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.2), new THREE.MeshStandardMaterial({ color: '#1b2238', roughness: 0.2 }));
-  bant.position.set(0, 1.5, -0.22); // -z: baktığı yön (kamera gibi)
-  g.add(govde, bant);
-  return g;
 }
 
 export class RemotePlayers {
@@ -57,20 +45,24 @@ export class RemotePlayers {
 
   konum(k: Konum, now: number) {
     let u = this.uzak.get(k.id);
+    const kind: Karakter = k.k === 'kiz' ? 'kiz' : 'erkek';
+    if (u && u.kind !== kind) { this.scene.remove(u.g); this.uzak.delete(k.id); u = undefined; }
     if (!u) {
       const kisi = this.kisiler.get(k.id) ?? { id: k.id, ad: '…', renk: '#cccccc' };
-      const g = makeBody(kisi.renk);
+      const rig = makeCharacter(kind, kisi.renk);
+      const g = rig.group;
       const e = etiket(kisi.ad);
-      e.position.y = 2.15;
+      e.position.y = 2.3;
       g.add(e);
       this.scene.add(g);
-      u = { g, hedef: new THREE.Vector3(), hedefYaw: 0, sonGorulme: now, ilk: true };
+      u = { g, rig, kind, hedef: new THREE.Vector3(), hedefYaw: 0, sonGorulme: now, ilk: true, uc: false, once: new THREE.Vector3() };
       this.uzak.set(k.id, u);
     }
     u.hedef.set(k.x, k.y, k.z);
     u.hedefYaw = k.yaw;
+    u.uc = !!k.uc;
     u.sonGorulme = now;
-    if (u.ilk) { u.g.position.copy(u.hedef); u.g.rotation.y = k.yaw; u.ilk = false; }
+    if (u.ilk) { u.g.position.copy(u.hedef); u.once.copy(u.hedef); u.g.rotation.y = k.yaw; u.ilk = false; }
   }
 
   update(dt: number, now: number) {
@@ -81,6 +73,10 @@ export class RemotePlayers {
       let d = u.hedefYaw - u.g.rotation.y;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       u.g.rotation.y += d * a;
+      const p = u.g.position;
+      const speed = dt > 0 ? Math.hypot(p.x - u.once.x, p.z - u.once.z) / dt : 0;
+      u.once.copy(p);
+      u.rig.animate(dt, speed, u.uc);
     }
   }
 }

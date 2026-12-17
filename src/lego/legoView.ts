@@ -171,28 +171,72 @@ export class LegoView {
     for (const m of made) this.group.add(m);
   }
 
-  /** Yarı saydam yönlendirme parçası: 'el' elindeki, 'hedef' takılacağı yer. part null ise gizlenir. */
-  async setGhost(slot: string, part: string | null, m: number[] = [], o = { x: 0, y: 0, z: 0 }, kind: 'el' | 'hedef' | 'tamam' = 'hedef') {
-    let g = this.ghosts.get(slot);
-    if (!part) { if (g) g.mesh.visible = false; return; }
-    if (!g || g.part !== part) {
-      const geo = await this.geometry(part);
-      if (g) this.group.remove(g.mesh);
-      g = { mesh: new THREE.Mesh(geo, this.ghostMats.hedef), part };
-      g.mesh.matrixAutoUpdate = false;
-      g.mesh.renderOrder = 2;
-      this.ghosts.set(slot, g);
-      this.group.add(g.mesh);
+  /** Yarı saydam yönlendirme parçası ('hedef' takılacağı yer, 'el' elde). part null ise gizlenir. Her karede çağrılabilir. */
+  setGhost(slot: string, part: string | null, m: number[] = [], o = { x: 0, y: 0, z: 0 }, kind: 'el' | 'hedef' | 'tamam' = 'hedef') {
+    let mesh = this.ghosts.get(slot)?.mesh;
+    if (!mesh) {
+      mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.ghostMats.hedef);
+      mesh.matrixAutoUpdate = false;
+      mesh.renderOrder = 2;
+      mesh.frustumCulled = false;
+      this.ghosts.set(slot, { mesh, part: '' });
+      this.group.add(mesh);
     }
-    g.mesh.material = this.ghostMats[kind];
-    g.mesh.matrix.set(
+    const g = this.ghosts.get(slot)!;
+    if (!part) { mesh.visible = false; return; }
+    const key = part + (this.high ? '' : '.lo');
+    const geo = this.ready.get(key);
+    if (!geo) { mesh.visible = false; void this.geometry(part).then((x) => this.ready.set(key, x)); return; }
+    if (g.part !== key) { mesh.geometry = geo; g.part = key; }
+    mesh.material = this.ghostMats[kind];
+    mesh.matrix.set(
       m[0] * LDU, m[1] * LDU, m[2] * LDU, o.x + m[9] * LDU,
       m[3] * LDU, m[4] * LDU, m[5] * LDU, o.y + m[10] * LDU,
       m[6] * LDU, m[7] * LDU, m[8] * LDU, o.z + m[11] * LDU,
       0, 0, 0, 1,
     );
-    g.mesh.matrixWorldNeedsUpdate = true;
-    g.mesh.visible = true;
+    mesh.matrixWorldNeedsUpdate = true;
+    mesh.visible = true;
+  }
+
+  private ready = new Map<string, THREE.BufferGeometry>();
+  private held: { key: string; mesh: THREE.Mesh } | null = null;
+
+  /** Elde tutulan parça: kameranın sağ altında, duvara girse de görünür. null: gizle. */
+  setHeld(camera: THREE.Camera, part: string | null, color = 0) {
+    const key = part ? part + '|' + color + (this.high ? '' : '.lo') : '';
+    if (this.held && this.held.key !== key) { this.group.remove(this.held.mesh); (this.held.mesh.material as THREE.Material[]).forEach((m) => m.dispose()); this.held = null; }
+    if (!part) return;
+    if (!this.held) {
+      const gk = part + (this.high ? '' : '.lo');
+      const geo = this.ready.get(gk);
+      if (!geo) { void this.geometry(part).then((x) => this.ready.set(gk, x)); return; }
+      const mats = geo.groups.map((g) => {
+        const c = this.colors[g.materialIndex === 16 ? color : g.materialIndex!] ?? this.colors[71];
+        return new THREE.MeshStandardMaterial({ color: new THREE.Color(c.hex), roughness: 0.3, envMap: this.envMap, depthTest: false, transparent: c.finish === 'seffaf', opacity: c.finish === 'seffaf' ? 0.6 : 1 });
+      });
+      const g2 = geo.clone();
+      g2.groups.forEach((g, i) => (g.materialIndex = i));
+      const b = this.parts[part].box;
+      g2.translate(-(b[0] + b[3]) / 2, -(b[1] + b[4]) / 2, -(b[2] + b[5]) / 2);
+      const mesh = new THREE.Mesh(g2, mats);
+      mesh.renderOrder = 20;
+      mesh.frustumCulled = false;
+      mesh.matrixAutoUpdate = false;
+      (mesh as THREE.Mesh & { size?: number }).userData.size = Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) || 20;
+      this.held = { key, mesh };
+      this.group.add(mesh);
+    }
+    const mesh = this.held.mesh;
+    const sc = 0.15 / mesh.userData.size;
+    const local = new THREE.Matrix4().compose(
+      new THREE.Vector3(0.32, -0.15, -0.55),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0.45, -0.7, 0.1)),
+      new THREE.Vector3(sc, sc, sc),
+    );
+    camera.updateMatrixWorld();
+    mesh.matrix.multiplyMatrices(camera.matrixWorld, local);
+    mesh.matrixWorldNeedsUpdate = true;
   }
 
   private ghostMats = {

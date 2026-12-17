@@ -32,7 +32,12 @@ export class Hand {
     scene.add(this.outline);
   }
 
+  /** panel açıkken elde parça gösterilmez */
+  hidden = false;
+
   update(camera: THREE.Camera) {
+    const hs = this.selected && !this.hidden && this.bm.mySet() && !this.bm.mine()?.doneAt ? this.selected : null;
+    this.lv.setHeld(camera, hs?.part ?? null, hs?.color ?? 0);
     const o = camera.getWorldPosition(new THREE.Vector3());
     const d = camera.getWorldDirection(new THREE.Vector3());
     const hit = (this.hit = castRay([o.x, o.y, o.z], [d.x, d.y, d.z], REACH, this.worldAt, this.lv.boxes));
@@ -50,18 +55,18 @@ export class Hand {
     const sel = this.selected;
     const idx = sel && set && !s?.doneAt ? this.bm.target(sel.part, sel.color) : -1;
     this.placeIdx = idx;
-    if (idx < 0 || !s) { void this.lv.setGhost('el', null); void this.lv.setGhost('hedef', null); return; }
+    if (idx < 0 || !s) { this.lv.setGhost('el', null); this.lv.setGhost('hedef', null); return; }
     const up = hit && hit.normal[1] === 1;
     const at = hit && up ? { x: snapStud(hit.point[0]), y: hit.point[1], z: snapStud(hit.point[2]) } : null;
 
     if (!s.origin) {
-      void this.lv.setGhost('hedef', null);
+      this.lv.setGhost('hedef', null);
       const inside = at && at.x > BUILD_AREA.x0 && at.x < BUILD_AREA.x1 && at.z > BUILD_AREA.z0 && at.z < BUILD_AREA.z1;
-      if (!at || !inside) { void this.lv.setGhost('el', null); this.hint = 'Setini kurmak istediğin yere, LEGO alanında yere bak'; return; }
+      if (!at || !inside) { this.lv.setGhost('el', null); this.hint = 'Setini kurmak istediğin yere, LEGO alanında yere bak'; return; }
       const org = this.bm.originAt(idx, at, this.rot);
       const w = org && this.bm.where(idx, org);
       if (!w) return;
-      void this.lv.setGhost('el', sel!.part, w.m, w.o, 'tamam');
+      this.lv.setGhost('el', sel!.part, w.m, w.o, 'tamam');
       this.firstOrigin = org;
       this.canPlace = true;
       this.hint = 'Tıkla: ilk parçayı buraya koy · R: döndür';
@@ -75,13 +80,8 @@ export class Hand {
     const rh = rayBox([o.x, o.y, o.z], [d.x, d.y, d.z], grown);
     const near = hit && distToBox(hit.point, tb) < 0.3;
     const snapped = !!((rh && rh.t <= REACH && (!hit || rh.t <= hit.t + 0.3)) || near);
-    void this.lv.setGhost('hedef', sel!.part, w.m, w.o, snapped ? 'tamam' : 'hedef');
-    if (!snapped && at) {
-      // elindeki parça baktığın yerde, takılacağı yer sarı
-      const org = this.bm.originAt(idx, at, s.origin.r);
-      const we = org && this.bm.where(idx, org);
-      if (we) void this.lv.setGhost('el', sel!.part, we.m, we.o, 'el'); else void this.lv.setGhost('el', null);
-    } else void this.lv.setGhost('el', null);
+    this.lv.setGhost('hedef', sel!.part, w.m, w.o, snapped ? 'tamam' : 'hedef');
+    this.lv.setGhost('el', null); // takıldıktan sonra yalnızca sıradakinin yeri görünür
     this.canPlace = snapped;
   }
 
