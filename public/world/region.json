@@ -745,8 +745,9 @@
   "minecraft:chiseled_stone_bricks"
  ],
  "spawn": [
-  -359,
-  52,
-  -154
- ]
+  -371,
+  0,
+  -150
+ ],
+ "spawnYaw": -1.5708
 }

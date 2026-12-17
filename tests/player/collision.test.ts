@@ -35,6 +35,16 @@ describe('çarpışma', () => {
     expect(pos.y).toBeCloseTo(1.5, 5);
   });
 
+  it('kar katmanı basamak: içinden geçilmez, üstüne çıkılır', () => {
+    const half = collisionBoxes(resolveBlock('minecraft:snow_layer|height=3'));
+    expect(half).toEqual([[0, 0, 0, 1, 0.5, 1]]);
+    const w = worldOf({ '2,1,0': half, '3,1,0': half });
+    let pos = { x: 0.5, y: 1, z: 0.5 };
+    for (let i = 0; i < 30; i++) pos = moveAABB(pos, SIZE, { x: 0.1, y: -0.05, z: 0 }, w, true).pos;
+    expect(pos.x).toBeGreaterThan(3);
+    expect(pos.y).toBeCloseTo(1.5, 5);
+  });
+
   it('tam bloğa kendiliğinden çıkmaz', () => {
     const w = worldOf({ '2,1,0': full });
     let pos = { x: 0.5, y: 1, z: 0.5 };

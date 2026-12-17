@@ -10,8 +10,11 @@ const FULL: Box[] = [[0, 0, 0, 1, 1, 1]];
 const NONE: Box[] = [];
 
 export function collisionBoxes(d: BlockDef | undefined): Box[] {
-  if (!d || !d.solid) return NONE;
+  if (!d) return NONE;
   const p = d.params ?? {};
+  // kar katmanları (ve kapaklar) basamak sayılır; 1/16'lık halı/yaprak döküntüsü sayılmaz
+  if (d.shape === 'layer') return (p.height ?? 0) >= 0.125 ? [[0, 0, 0, 1, p.height!, 1]] : NONE;
+  if (!d.solid) return NONE;
   switch (d.shape) {
     case 'cube': return FULL;
     case 'slab': return [p.top ? [0, 0.5, 0, 1, 1, 1] : [0, 0, 0, 1, 0.5, 1]];

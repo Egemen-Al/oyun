@@ -14,6 +14,46 @@ AIR = 'minecraft:air'
 NON_GROUND = {'minecraft:air', 'minecraft:light_block_15', 'minecraft:structure_void'}
 
 
+PASSABLE = ('snow_layer', 'short_grass', 'tall_grass', 'fern', 'large_fern', 'air')
+
+
+def pick_spawn(top, blocks, palette, center, radius=20):
+    """Meydanın zemininde, merkeze en yakın boş nokta (ağaç tepesi değil). Döner: x, y, z, merkeze bakan yaw."""
+    import math
+    from collections import Counter
+    cx, cz = center
+    cols = [(x, z) for x in range(cx - radius, cx + radius + 1) for z in range(cz - radius, cz + radius + 1) if (x, z) in top]
+    ground = Counter(top[c] for c in cols).most_common(1)[0][0]
+
+    def name(x, y, z):
+        v = blocks.get((x, y, z))
+        return palette[v].split('|')[0].replace('minecraft:', '') if v else 'air'
+
+    best = None
+    for x, z in cols:
+        if top[(x, z)] != ground or 'leaves' in name(x, ground, z) or 'log' in name(x, ground, z):
+            continue
+        y = ground + 1
+        while name(x, y, z) in PASSABLE and name(x, y, z) != 'air':
+            y += 1
+        # oyuncu kutusu (0.6 genişlik) komşulara taşmasın diye 3x3 sütun boş olmalı
+        if any(name(x + dx, yy, z + dz) not in PASSABLE for dx in (-1, 0, 1) for dz in (-1, 0, 1) for yy in (y, y + 1)):
+            continue
+        d = (x - cx) ** 2 + (z - cz) ** 2
+        if best is None or d < best[0]:
+            best = (d, x, y, z)
+    if best is None:
+        x, z = center
+        y = top[(x, z)] + 1
+        while blocks.get((x, y, z)) or blocks.get((x, y + 1, z)):
+            y += 1
+        return x, y, z, 0.0
+    _, x, y, z = best
+    # three.js yaw: 0 iken -z'ye bakar; merkeze bak
+    yaw = math.atan2(-(cx - x), -(cz - z))
+    return x, y, z, yaw
+
+
 def export(mcworld, out):
     tmp = tempfile.mkdtemp()
     try:
@@ -56,13 +96,8 @@ def _export(db, out):
     y1 = max(y for (_, y, _) in blocks)
     H = y1 - y0 + 1
 
-    sx, sz = SPAWN_XZ
-    cands = sorted((top[(x, z)], x, z) for x in range(sx - 4, sx + 5) for z in range(sz - 4, sz + 5) if (x, z) in top)
-    ty, spx, spz = cands[len(cands) // 2]
-    spawn = [spx, ty + 1, spz]
-    # Spawn'ın üstünde iki blok hava olsun
-    while blocks.get((spx, spawn[1], spz)) or blocks.get((spx, spawn[1] + 1, spz)):
-        spawn[1] += 1
+    spx, spy, spz, yaw = pick_spawn(top, blocks, palette, SPAWN_XZ)
+    spawn = [spx, spy, spz]
 
     os.makedirs(os.path.join(out, 'chunks'), exist_ok=True)
     for cx in range(SIZE // 16):
@@ -80,8 +115,8 @@ def _export(db, out):
             if sys.byteorder != 'little':
                 arr.byteswap()
             with open(os.path.join(out, 'chunks', 'c_%d_%d.bin.gz' % (cx, cz)), 'wb') as f:
-                f.write(gzip.compress(arr.tobytes(), 9))
-    region = {'origin': [X0, y0, Z0], 'size': [SIZE, H, SIZE], 'chunk': 16, 'palette': palette, 'spawn': spawn}
+                f.write(gzip.compress(arr.tobytes(), 9, mtime=0))
+    region = {'origin': [X0, y0, Z0], 'size': [SIZE, H, SIZE], 'chunk': 16, 'palette': palette, 'spawn': spawn, 'spawnYaw': round(yaw, 4)}
     with open(os.path.join(out, 'region.json'), 'w', encoding='utf-8') as f:
         json.dump(region, f, indent=1)
     return region

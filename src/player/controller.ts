@@ -1,9 +1,9 @@
 // Oyuncu fiziği: yürüme 4.3 b/sn, zıplama 8.4, yerçekimi 28, kutu 0.6x1.8x0.6.
 import { moveAABB, type BoxesAt, type Vec3 } from './collision';
 
-export interface PlayerInput { moveX: number; moveZ: number; jump: boolean; yaw: number; pitch: number }
+export interface PlayerInput { moveX: number; moveZ: number; jump: boolean; sprint: boolean; yaw: number; pitch: number }
 
-export const SPEED = 4.3, JUMP = 8.4, GRAVITY = 28, EYE = 1.62;
+export const SPEED = 4.3, SPRINT = 5.6, JUMP = 8.4, GRAVITY = 28, EYE = 1.62;
 const SIZE = { x: 0.6, y: 1.8, z: 0.6 };
 
 export class PlayerController {
@@ -12,6 +12,8 @@ export class PlayerController {
   onGround = false;
   yaw = 0;
   pitch = 0;
+  /** sadece ileri giderken koşulur */
+  sprinting = false;
   private spawn: Vec3;
 
   constructor(private opts: { boxesAt: BoxesAt; spawn: Vec3; minY: number }) {
@@ -28,7 +30,9 @@ export class PlayerController {
     if (len > 1) { mx /= len; mz /= len; }
     // yaw = 0 iken ileri (moveZ = -1) -z yönü
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
-    const wx = (mx * c + mz * s) * SPEED, wz = (-mx * s + mz * c) * SPEED;
+    this.sprinting = input.sprint && mz < -0.3;
+    const sp = this.sprinting ? SPRINT : SPEED;
+    const wx = (mx * c + mz * s) * sp, wz = (-mx * s + mz * c) * sp;
 
     if (input.jump && this.onGround) this.velocityY = JUMP;
     this.velocityY -= GRAVITY * dt;

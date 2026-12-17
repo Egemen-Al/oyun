@@ -5,11 +5,13 @@ import { loadChunk, type ChunkData } from './chunk';
 import type { AtlasJson, PackedPart } from './mesher';
 import type { WorkerIn, WorkerOut } from './mesher.worker';
 import { collisionBoxes, type Box } from '../player/collision';
+import { applyEdits } from './edits';
 
-interface Region { origin: [number, number, number]; size: [number, number, number]; chunk: number; palette: string[]; spawn: [number, number, number] }
+interface Region { origin: [number, number, number]; size: [number, number, number]; chunk: number; palette: string[]; spawn: [number, number, number]; spawnYaw?: number }
 
 export class WorldView {
   readonly spawn = new THREE.Vector3();
+  spawnYaw = 0;
   readonly bounds = new THREE.Box3();
   readonly group = new THREE.Group();
   materials!: { opaque: THREE.MeshLambertMaterial | THREE.MeshStandardMaterial; cutout: THREE.Material; transparent: THREE.Material };
@@ -36,6 +38,7 @@ export class WorldView {
     const [ox, oy, oz] = region.origin, [sx, sy, sz] = region.size;
     this.bounds.set(new THREE.Vector3(ox, oy, oz), new THREE.Vector3(ox + sx, oy + sy, oz + sz));
     this.spawn.set(region.spawn[0] + 0.5, region.spawn[1], region.spawn[2] + 0.5);
+    this.spawnYaw = region.spawnYaw ?? 0;
 
     this.atlasTex = await new THREE.TextureLoader().loadAsync(this.baseUrl + 'textures/atlas.png');
     const t = this.atlasTex;
@@ -62,6 +65,8 @@ export class WorldView {
         this.onProgress?.(++loaded, order.length * 2);
       }
     }));
+
+    applyEdits(this.chunks, region.origin);
 
     // Mesh'leri worker'larda üret
     const workers = Array.from({ length: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) },

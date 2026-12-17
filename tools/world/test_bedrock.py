@@ -76,5 +76,27 @@ class ExportTest(unittest.TestCase):
         self.assertNotEqual(self.block(x, y - 1, z).split('|')[0], 'minecraft:air')
 
 
+class SpawnSecimTest(unittest.TestCase):
+    def test_agacin_tepesine_degil_meydana(self):
+        from export_region import pick_spawn
+        top, blocks, names = {}, {}, ['minecraft:air', 'minecraft:stone', 'minecraft:spruce_leaves', 'minecraft:spruce_log']
+        for x in range(-20, 21):
+            for z in range(-20, 21):
+                top[(x, z)] = 5
+                blocks[(x, 5, z)] = 1
+        # meydanın ortasında 20 blok yüksek ağaç (yaprak + gövde)
+        for y in range(6, 26):
+            for dx in range(-2, 3):
+                for dz in range(-2, 3):
+                    blocks[(dx, y, dz)] = 3 if dx == 0 and dz == 0 else 2
+                    top[(dx, dz)] = 25
+        x, y, z, yaw = pick_spawn(top, blocks, names, (0, 0))
+        self.assertEqual(y, 6)
+        self.assertGreaterEqual(max(abs(x), abs(z)), 3)
+        self.assertLessEqual(max(abs(x), abs(z)), 6)
+        self.assertNotIn((x, y, z), blocks)
+        self.assertNotIn((x, y + 1, z), blocks)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -4,6 +4,8 @@ import type { PlayerInput } from './controller';
 export class InputManager {
   yaw = 0;
   pitch = -0.2;
+  /** ayarlardan gelen bakış hassasiyeti çarpanı */
+  sensitivity = 1;
   private keys = new Set<string>();
   private joy = { id: -1, x0: 0, y0: 0, dx: 0, dy: 0 };
   private look = { id: -1, x: 0, y: 0 };
@@ -26,8 +28,8 @@ export class InputManager {
   }
 
   private turn(dx: number, dy: number) {
-    this.yaw -= dx;
-    this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - dy));
+    this.yaw -= dx * this.sensitivity;
+    this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch - dy * this.sensitivity));
   }
 
   private setupTouch() {
@@ -42,6 +44,22 @@ export class InputManager {
     jump.addEventListener('touchend', () => { this.jumpTouch = false; });
 
     const c = this.canvas;
+    // Android: ilk dokunuşta tam ekran (adres çubuğu gizlenir). iPhone Safari desteklemez → ana ekrana ekleme ipucu.
+    const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone;
+    const fs = () => {
+      const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+      if (document.fullscreenElement || standalone) return;
+      if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      else el.webkitRequestFullscreen?.();
+    };
+    c.addEventListener('touchend', fs);
+    if (!standalone && !document.documentElement.requestFullscreen && /iPhone|iPad/.test(navigator.userAgent)) {
+      const tip = document.createElement('div');
+      tip.className = 'ipucu';
+      tip.innerHTML = 'Tam ekran için: paylaş düğmesi → <b>Ana Ekrana Ekle</b>, sonra simgeden aç. <button aria-label="Kapat">✕</button>';
+      tip.querySelector('button')!.addEventListener('click', () => tip.remove());
+      document.body.appendChild(tip);
+    }
     c.addEventListener('touchstart', (e) => {
       e.preventDefault();
       for (const t of Array.from(e.changedTouches)) {
@@ -67,8 +85,9 @@ export class InputManager {
   }
 
   read(): PlayerInput {
-    let mx = 0, mz = 0;
+    let mx = 0, mz = 0, sprint = false;
     const k = this.keys;
+    if (k.has('ShiftLeft') || k.has('ShiftRight') || k.has('ControlLeft')) sprint = true;
     if (k.has('KeyW') || k.has('ArrowUp')) mz -= 1;
     if (k.has('KeyS') || k.has('ArrowDown')) mz += 1;
     if (k.has('KeyA') || k.has('ArrowLeft')) mx -= 1;
@@ -76,11 +95,14 @@ export class InputManager {
     if (this.joy.id >= 0) {
       const R = 50, len = Math.hypot(this.joy.dx, this.joy.dy), f = Math.min(1, len / R) / (len || 1);
       mx += this.joy.dx * f; mz += this.joy.dy * f;
+      // joystick'i sınırın ötesine itince koş
+      if (len > R * 1.15) sprint = true;
     }
+    this.stick?.classList.toggle('kosu', sprint && this.joy.id >= 0);
     if (this.knob && this.stick) {
       const R = 50, len = Math.hypot(this.joy.dx, this.joy.dy), f = len > R ? R / len : 1;
       this.knob.style.transform = `translate(${this.joy.dx * f}px, ${this.joy.dy * f}px)`;
     }
-    return { moveX: mx, moveZ: mz, jump: k.has('Space') || this.jumpTouch, yaw: this.yaw, pitch: this.pitch };
+    return { moveX: mx, moveZ: mz, jump: k.has('Space') || this.jumpTouch, sprint, yaw: this.yaw, pitch: this.pitch };
   }
 }

@@ -1,0 +1,21 @@
+{
+ "name": "Kış",
+ "short_name": "Kış",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "background_color": "#151a2e",
+ "theme_color": "#151a2e",
+ "icons": [
+  {
+   "src": "simge-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "simge-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

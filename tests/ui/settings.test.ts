@@ -13,18 +13,20 @@ class Mem implements Storage {
 
 describe('ayarlar', () => {
   it('varsayılanlar', () => {
-    expect(loadSettings(new Mem())).toEqual({ day: 'otomatik', snow: 'hafif', quality: 'otomatik', showFps: false });
+    expect(loadSettings(new Mem())).toEqual({ day: 'otomatik', snow: 'hafif', quality: 'otomatik', showFps: false, sensitivity: 1, fov: 75 });
   });
   it('ayarlar kalıcı', () => {
     const s = new Mem();
-    saveSettings(s, { day: 'gece', snow: 'yoğun', quality: 'düşük', showFps: true });
-    expect(loadSettings(s)).toEqual({ day: 'gece', snow: 'yoğun', quality: 'düşük', showFps: true });
+    saveSettings(s, { day: 'gece', snow: 'yoğun', quality: 'düşük', showFps: true, sensitivity: 1.6, fov: 90 });
+    expect(loadSettings(s)).toEqual({ day: 'gece', snow: 'yoğun', quality: 'düşük', showFps: true, sensitivity: 1.6, fov: 90 });
   });
   it('bozuk JSON → varsayılanlar', () => {
     const s = new Mem();
     s.setItem('kis-ayarlar', '{bozuk');
     expect(loadSettings(s).day).toBe('otomatik');
     s.setItem('kis-ayarlar', JSON.stringify({ day: 'öğle', snow: 'yoğun' }));
-    expect(loadSettings(s)).toEqual({ day: 'otomatik', snow: 'yoğun', quality: 'otomatik', showFps: false });
+    expect(loadSettings(s)).toEqual({ day: 'otomatik', snow: 'yoğun', quality: 'otomatik', showFps: false, sensitivity: 1, fov: 75 });
+    s.setItem('kis-ayarlar', JSON.stringify({ sensitivity: 50, fov: 'x' }));
+    expect(loadSettings(s)).toMatchObject({ sensitivity: 3, fov: 75 });
   });
 });

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { PlayerController } from '../../src/player/controller';
 
 const floor = (x: number, y: number) => (y === 0 ? [[0, 0, 0, 1, 1, 1] as [number, number, number, number, number, number]] : []);
-const still = { moveX: 0, moveZ: 0, jump: false, yaw: 0, pitch: 0 };
+const still = { moveX: 0, moveZ: 0, jump: false, sprint: false, yaw: 0, pitch: 0 };
 
 describe('oyuncu', () => {
   it('yürür ve zıplar', () => {
@@ -19,6 +19,13 @@ describe('oyuncu', () => {
     const p = new PlayerController({ boxesAt: floor, spawn: { x: 0.5, y: 1, z: 0.5 }, minY: -10 });
     for (let i = 0; i < 60; i++) p.update(1 / 60, { ...still, moveZ: -1 });
     expect(p.position.z).toBeCloseTo(0.5 - 4.3, 1);
+  });
+
+  it('koşarken 5.6 blok/sn', () => {
+    const p = new PlayerController({ boxesAt: floor, spawn: { x: 0.5, y: 1, z: 0.5 }, minY: -10 });
+    for (let i = 0; i < 60; i++) p.update(1 / 60, { ...still, moveZ: -1, sprint: true });
+    expect(p.position.z).toBeCloseTo(0.5 - 5.6, 1);
+    expect(p.sprinting).toBe(true);
   });
 
   it('dünyadan düşünce ışınlanır', () => {

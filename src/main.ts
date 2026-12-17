@@ -8,6 +8,8 @@ import { AutoQuality, initialProfile, profileFor, type QualityProfile } from './
 import { mountSettingsPanel, type Settings } from './ui/settings';
 import { FpsMeter } from './ui/fps';
 import { runBench } from './bench';
+import { Beams } from './env/beams';
+import { BUILD_AREA } from './world/edits';
 import './style.css';
 
 const canvas = document.getElementById('oyun') as HTMLCanvasElement;
@@ -34,6 +36,7 @@ let settings: Settings;
 let profile: QualityProfile;
 let auto: AutoQuality | null = null;
 let ready = false;
+let baseFov = 75;
 
 function applyProfile(p: QualityProfile) {
   const shadowsChanged = !profile || p.shadows !== profile.shadows || p.standardMaterial !== profile.standardMaterial;
@@ -62,8 +65,11 @@ function applyProfile(p: QualityProfile) {
   snow.setLevel(settings.snow, p.snowBudget);
 }
 
+let input: InputManager | null = null;
 function applySettings(s: Settings) {
   settings = s;
+  if (input) input.sensitivity = s.sensitivity;
+  baseFov = s.fov;
   sky.setMode(s.day);
   fps.visible = s.showFps;
   const p = initialProfile(s.quality, device);
@@ -86,7 +92,15 @@ world.load().then(() => {
   ready = true;
   world.makeMaterials(profile.standardMaterial);
   loading.remove();
-  const input = new InputManager(canvas);
+  const beams = new Beams(scene, BUILD_AREA.beams, BUILD_AREA.groundY, sky.night);
+  input = new InputManager(canvas);
+  input.sensitivity = settings.sensitivity;
+  input.yaw = world.spawnYaw;
+  const cross = document.createElement('div');
+  cross.className = 'nisangah';
+  cross.innerHTML = '<svg viewBox="0 0 26 26" width="26" height="26"><g stroke="#111" stroke-width="3" stroke-linecap="round"><path d="M13 3v6M13 17v6M3 13h6M17 13h6"/></g></svg>';
+  document.body.appendChild(cross);
+  const inp = input;
   const player = new PlayerController({ boxesAt: world.boxesAt, spawn: world.spawn, minY: world.bounds.min.y - 5 });
   Object.assign(window, { world, player, input, sky, snow, renderer, profileFor, applyProfile });
   if (new URLSearchParams(location.search).has('olcum')) {
@@ -110,12 +124,16 @@ world.load().then(() => {
     const ms = now - last;
     last = now;
     const dt = ms / 1000;
-    player.update(dt, input.read());
+    player.update(dt, inp.read());
+    // koşarken FOV hafifçe açılır
+    const want = baseFov + (player.sprinting ? 8 : 0);
+    if (Math.abs(camera.fov - want) > 0.05) { camera.fov += (want - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }
     const e = player.eye();
     camera.position.set(e.x, e.y, e.z);
     camera.rotation.set(player.pitch, player.yaw, 0);
     sky.update(new Date(), camera);
     snow.update(dt, camera);
+    beams.update(dt);
     world.update(camera);
     renderer.render(scene, camera);
     fps.frame(ms, auto ? ` · oto ${profile.pixelRatio}x/${profile.viewChunks}` : '');

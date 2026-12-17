@@ -14,3 +14,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #151a2e; fon
 .ayar-panel button[aria-pressed="true"] { background: #cfe0ff; color: #141a2e; border-color: #cfe0ff; font-weight: 600; }
 .fps { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); padding: 6px 10px; border-radius: 8px; background: #0008; color: #bff5c8; font: 12px ui-monospace, monospace; pointer-events: none; }
 .olcum { position: fixed; left: 8px; right: 8px; bottom: 8px; max-height: 60vh; overflow: auto; margin: 0; padding: 10px; border-radius: 10px; background: #000c; color: #e8f0ff; font: 12px ui-monospace, monospace; white-space: pre-wrap; user-select: text; }
+.kaydirici { display: grid; gap: 6px; margin: 0 0 12px; font-size: 13px; }
+.kaydirici span { display: flex; justify-content: space-between; opacity: .85; }
+.kaydirici input { width: 100%; height: 32px; accent-color: #cfe0ff; }
+.ayar-panel { max-height: calc(100dvh - 90px); overflow-y: auto; }
+#oyun { height: 100dvh; }
+.cubuk.kosu { border-color: #ffd27a; background: #ffd27a33; }
+.ipucu { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); max-width: min(420px, calc(100vw - 90px)); padding: 10px 40px 10px 14px; border-radius: 12px; background: #141a2ee6; color: #eef3ff; font-size: 14px; line-height: 1.35; }
+.ipucu button { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border: 0; background: none; color: inherit; font-size: 16px; }
+.nisangah { position: fixed; left: 50%; top: 50%; width: 26px; height: 26px; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff); }
