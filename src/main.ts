@@ -98,7 +98,7 @@ world.load().then(() => {
   input.sensitivity = settings.sensitivity;
   input.yaw = world.spawnYaw;
   input.pitch = 0;
-  if (input.touch) document.body.classList.add('dokunmatik');
+  if (input.touch) document.body.classList.add('dokunmatik-cihaz');
   const chatIn = input;
   new Chat({
     touch: input.touch,

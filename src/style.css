@@ -39,5 +39,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #151a2e; fon
 .sohbet.dokunmatik { top: calc(max(12px, env(safe-area-inset-top)) + 64px); bottom: auto; flex-direction: column-reverse; width: min(380px, 70vw); }
 .sohbet.dokunmatik .sohbet-form input { font-size: 16px; }
 .sohbet-dugme { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); width: 44px; height: 44px; border-radius: 10px; border: 1px solid #ffffff44; background: #0009; font-size: 22px; pointer-events: auto; z-index: 6; }
-body.dokunmatik .koordinat { left: calc(max(12px, env(safe-area-inset-left)) + 54px); }
-body.dokunmatik .fps { left: calc(max(12px, env(safe-area-inset-left)) + 54px); }
+body.dokunmatik-cihaz .koordinat { left: calc(max(12px, env(safe-area-inset-left)) + 54px); }
+body.dokunmatik-cihaz .fps { left: calc(max(12px, env(safe-area-inset-left)) + 54px); }
