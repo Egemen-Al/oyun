@@ -1,0 +1,47 @@
+// Canlı dünya kanalı: kim çevrimiçi (presence) ve konumlar (broadcast, saniyede ~10).
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { sb, type Oyuncu } from './supabase';
+
+export interface Konum { id: string; x: number; y: number; z: number; yaw: number; uc?: boolean }
+export interface Kisi { id: string; ad: string; renk: string }
+
+export class DunyaKanali {
+  private ch: RealtimeChannel;
+  private lastSent = 0;
+  private last = { x: 0, y: 0, z: 0, yaw: 0 };
+  onKonum: (k: Konum) => void = () => {};
+  onKatildi: (k: Kisi) => void = () => {};
+  onAyrildi: (id: string) => void = () => {};
+
+  constructor(private ben: Oyuncu) {
+    this.ch = sb.channel('dunya', { config: { private: true, presence: { key: ben.id }, broadcast: { self: false } } });
+    this.ch
+      .on('broadcast', { event: 'konum' }, ({ payload }) => {
+        const k = payload as Konum;
+        if (k && k.id !== ben.id && [k.x, k.y, k.z, k.yaw].every(Number.isFinite)) this.onKonum(k);
+      })
+      .on('presence', { event: 'join' }, ({ newPresences }) => {
+        for (const p of newPresences as unknown as Kisi[]) if (p.id !== ben.id) this.onKatildi(p);
+      })
+      .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+        for (const p of leftPresences as unknown as Kisi[]) if (p.id !== ben.id) this.onAyrildi(p.id);
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          this.ch.track({ id: ben.id, ad: ben.ad, renk: ben.renk });
+          this.lastSent = 0; // yeni katılan bizi hemen görsün
+        }
+      });
+  }
+
+  /** Her karede çağrılır; değiştiyse saniyede 10 kez, durursa 2 saniyede bir gönderir. */
+  konumGonder(now: number, x: number, y: number, z: number, yaw: number, uc: boolean) {
+    const l = this.last;
+    const moved = Math.abs(l.x - x) + Math.abs(l.y - y) + Math.abs(l.z - z) > 0.02 || Math.abs(l.yaw - yaw) > 0.02;
+    if (now - this.lastSent < (moved ? 100 : 2000)) return;
+    this.lastSent = now;
+    this.last = { x, y, z, yaw };
+    const r = (v: number) => Math.round(v * 100) / 100;
+    this.ch.send({ type: 'broadcast', event: 'konum', payload: { id: this.ben.id, x: r(x), y: r(y), z: r(z), yaw: r(yaw), uc } });
+  }
+}

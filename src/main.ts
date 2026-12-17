@@ -10,7 +10,12 @@ import { FpsMeter } from './ui/fps';
 import { runBench } from './bench';
 import { Beams } from './env/beams';
 import { BUILD_AREA } from './world/edits';
-import { Chat, LocalTransport } from './ui/chat';
+import { Chat } from './ui/chat';
+import { girisYap } from './ui/login';
+import { mountAccountPanel } from './ui/account';
+import { SupabaseTransport } from './net/chatTransport';
+import { DunyaKanali } from './net/presence';
+import { RemotePlayers } from './world/remotePlayers';
 import './style.css';
 
 const canvas = document.getElementById('oyun') as HTMLCanvasElement;
@@ -27,6 +32,10 @@ const loading = document.createElement('div');
 loading.className = 'yukleniyor';
 loading.textContent = 'Köy yükleniyor…';
 document.body.appendChild(loading);
+
+const OLCUM = new URLSearchParams(location.search).has('olcum');
+// giriş ekranı dünya yüklenirken açılır
+const girisP = OLCUM ? null : girisYap();
 
 const world = new WorldView(scene, import.meta.env.BASE_URL);
 world.night = sky.night;
@@ -89,9 +98,11 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-world.load().then(() => {
+world.load().then(async () => {
   ready = true;
   world.makeMaterials(profile.standardMaterial);
+  if (girisP) loading.textContent = 'Giriş bekleniyor…';
+  const ben = girisP ? await girisP : null;
   loading.remove();
   const beams = new Beams(scene, BUILD_AREA.beams, BUILD_AREA.groundY, sky.night);
   input = new InputManager(canvas);
@@ -100,11 +111,19 @@ world.load().then(() => {
   input.pitch = 0;
   if (input.touch) document.body.classList.add('dokunmatik-cihaz');
   const chatIn = input;
-  new Chat({
+  const remote = new RemotePlayers(scene);
+  let kanal: DunyaKanali | null = null;
+  if (ben) {
+    mountAccountPanel(ben);
+    kanal = new DunyaKanali(ben);
+    kanal.onKatildi = (k) => remote.katildi(k);
+    kanal.onAyrildi = (id) => remote.ayrildi(id);
+    kanal.onKonum = (k) => remote.konum(k, performance.now());
+  }
+  if (ben) new Chat({
     touch: input.touch,
-    // giriş sistemi gelince (2. aşama) oyuncunun adı buradan gelecek
-    name: () => localStorage.getItem('kis-isim') || 'Ben',
-    transport: new LocalTransport(),
+    name: () => ben.ad,
+    transport: new SupabaseTransport(),
     onOpenChange: (open) => {
       chatIn.setEnabled(!open);
       if (!open && !chatIn.touch) chatIn.lock();
@@ -122,7 +141,7 @@ world.load().then(() => {
   let coordT = 0;
   const player = new PlayerController({ boxesAt: world.boxesAt, spawn: world.spawn, minY: world.bounds.min.y - 5 });
   Object.assign(window, { world, player, input, sky, snow, renderer, profileFor, applyProfile });
-  if (new URLSearchParams(location.search).has('olcum')) {
+  if (OLCUM) {
     const out = document.createElement('pre');
     out.className = 'olcum';
     out.textContent = 'Ölçülüyor…';
@@ -160,6 +179,8 @@ world.load().then(() => {
     sky.update(new Date(), camera);
     snow.update(dt, camera);
     beams.update(dt);
+    remote.update(dt, now);
+    kanal?.konumGonder(now, player.position.x, player.position.y, player.position.z, player.yaw, player.flying);
     world.update(camera);
     renderer.render(scene, camera);
     fps.frame(ms, auto ? ` · oto ${profile.pixelRatio}x/${profile.viewChunks}` : '');

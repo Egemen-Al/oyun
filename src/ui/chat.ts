@@ -1,19 +1,11 @@
 // Sohbet: bilgisayarda sol altta, T ile açılır, Enter gönderir, Esc kapatır.
 // Telefonda sol üstteki düğmeyle açılır. Mesajlar Minecraft gibi bir süre görünüp solar.
-// Taşıyıcı şimdilik BroadcastChannel (aynı cihazdaki sekmeler); 2. aşamada Supabase Realtime takılacak.
+// Taşıyıcı Supabase (src/net/chatTransport.ts): mesajlar tabloda kalır, Realtime ile anında gelir.
 import { ChatLog, cleanText, type ChatMsg } from './chatLog';
 
 export interface ChatTransport {
   send(m: ChatMsg): void;
   onMessage(cb: (m: ChatMsg) => void): void;
-}
-
-export class LocalTransport implements ChatTransport {
-  private ch = 'BroadcastChannel' in window ? new BroadcastChannel('kis-sohbet') : null;
-  send(m: ChatMsg) { this.ch?.postMessage(m); }
-  onMessage(cb: (m: ChatMsg) => void) {
-    if (this.ch) this.ch.onmessage = (e) => { const m = e.data as ChatMsg; if (m && typeof m.text === 'string') cb(m); };
-  }
 }
 
 const SHOW_MS = 10000;

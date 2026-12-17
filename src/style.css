@@ -41,3 +41,29 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #151a2e; fon
 .sohbet-dugme { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); width: 44px; height: 44px; border-radius: 10px; border: 1px solid #ffffff44; background: #0009; font-size: 22px; pointer-events: auto; z-index: 6; }
 body.dokunmatik-cihaz .koordinat { left: calc(max(12px, env(safe-area-inset-left)) + 54px); }
 body.dokunmatik-cihaz .fps { left: calc(max(12px, env(safe-area-inset-left)) + 54px); }
+
+/* Giriş ekranı */
+.giris { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: radial-gradient(120% 90% at 50% 0%, #2a3a66cc, #0d1222ee); backdrop-filter: blur(6px); }
+.giris-kutu { width: min(360px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 24px 22px; border-radius: 18px; background: #141a2ef2; color: #eef3ff; border: 1px solid #ffffff22; box-shadow: 0 20px 60px #0008; font: 15px system-ui, sans-serif; }
+.giris-kutu h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: .01em; }
+.giris-alt { margin: 0 0 4px; opacity: .75; line-height: 1.4; }
+.giris-kutu label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; opacity: .9; }
+.giris-kutu input, .hesap-panel input { font: 16px system-ui, sans-serif; padding: 11px 12px; border-radius: 10px; border: 1px solid #ffffff33; background: #0b1020; color: #fff; outline: none; -webkit-user-select: text; user-select: text; }
+.giris-kutu input:focus, .hesap-panel input:focus { border-color: #cfe0ff; }
+.giris-kutu button[type=submit] { margin-top: 6px; min-height: 48px; border: 0; border-radius: 12px; background: #cfe0ff; color: #141a2e; font: 600 16px system-ui, sans-serif; cursor: pointer; }
+.giris-kutu button:disabled { opacity: .6; }
+.giris-hata { margin: 0; min-height: 1.2em; color: #ffb4b4; font-size: 14px; }
+
+/* Hesap / yönetim paneli */
+.hesap-dugme { position: fixed; top: max(12px, env(safe-area-inset-top)); right: calc(max(12px, env(safe-area-inset-right)) + 56px); width: 48px; height: 48px; border-radius: 14px; border: 1px solid #ffffff55; background: #1a2238aa; backdrop-filter: blur(8px); display: grid; place-items: center; cursor: pointer; }
+.hesap-dugme span { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+.hesap-panel h2 small { font-size: 12px; opacity: .6; font-weight: 400; }
+.hesap-panel h3 { margin: 12px 0 6px; font-size: 12px; opacity: .7; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.oyuncu-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.oyuncu-liste li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.oyuncu-liste i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.oyuncu-liste span { margin-left: auto; display: flex; gap: 6px; }
+.hesap-panel .oyuncu-liste button { min-height: 36px; flex: none; font-size: 13px; }
+.oyuncu-ekle { display: flex; flex-direction: column; gap: 6px; }
+.hesap-mesaj { min-height: 1.2em; font-size: 13px; color: #cfe0ff; margin: 8px 0; }
+.hesap-panel .cikis { width: 100%; margin-top: 6px; }
