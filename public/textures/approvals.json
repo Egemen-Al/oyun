@@ -1,1192 +1,1192 @@
 {
  "c/wool_white": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_white": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_white": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_white": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_white": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_light_gray": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_light_gray": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_light_gray": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_light_gray": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_light_gray": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_gray": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_gray": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_gray": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_gray": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_gray": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_black": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_black": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_black": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_black": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_black": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_brown": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_brown": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_brown": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_brown": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_brown": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_red": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_red": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_red": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_red": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_red": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_orange": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_orange": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_orange": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_orange": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_orange": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_yellow": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_yellow": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_yellow": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_yellow": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_yellow": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_lime": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_lime": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_lime": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_lime": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_lime": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_green": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_green": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_green": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_green": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_green": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_cyan": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_cyan": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_cyan": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_cyan": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_cyan": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_light_blue": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_light_blue": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_light_blue": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_light_blue": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_light_blue": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_blue": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_blue": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_blue": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_blue": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_blue": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_purple": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_purple": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_purple": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_purple": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_purple": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_magenta": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_magenta": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_magenta": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_magenta": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_magenta": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/wool_pink": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/concrete_pink": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass_pink": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta_pink": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glazed_pink": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_spruce": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_spruce": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_spruce": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_spruce": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_birch": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_birch": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_birch": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_birch": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_dark_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_dark_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_dark_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_dark_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_mangrove": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_mangrove": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_mangrove": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_mangrove": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_cherry": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_cherry": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_cherry": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_cherry": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_pale_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_pale_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_pale_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_pale_oak": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_acacia": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_acacia": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_acacia": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_acacia": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_jungle": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_jungle": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_jungle": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_jungle": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_bamboo": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_bamboo": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_bamboo": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_bamboo": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_crimson": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_crimson": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_crimson": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_crimson": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/planks_warped": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/log_warped": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stripped_warped": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/logtop_warped": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stone": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/andesite": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/polished_andesite": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/diorite": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/polished_diorite": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/granite": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/polished_granite": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/tuff": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/smooth_stone": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/cobbled_deepslate": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/polished_deepslate": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/polished_blackstone": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/sandstone": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/red_sandstone": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/sand": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/mud": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/packed_mud": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/bedrock": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/obsidian": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/magma": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/dripstone": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/dried_kelp": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/moss": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/slime": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/nether_wart": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/mushroom_red": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/coral_blue": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/coral_dead": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/dark_prismarine": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/terracotta": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/coal_block": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/redstone_block": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/lapis_block": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/smooth_quartz": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/quartz_block": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/dirt_path_top": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/leaf_litter": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/cobblestone": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/mossy_cobblestone": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/stone_bricks": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/chiseled_stone_bricks": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/bricks": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/mud_bricks": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/nether_bricks": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/red_nether_bricks": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/polished_blackstone_bricks": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/deepslate_bricks": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/deepslate_tiles": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/iron_block": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/gold_block": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/diamond_block": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/emerald_block": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/netherite_block": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/copper": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/copper_exposed": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/copper_weathered": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/copper_oxidized": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/sea_lantern": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/ochre_froglight": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/pearlescent_froglight": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/verdant_froglight": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/shroomlight": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/redstone_lamp": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/redstone_lamp_lit": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/ice": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/packed_ice": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/blue_ice": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/glass": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/tinted_glass": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/water": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/hay": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/hay_top": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/pumpkin_top": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/pumpkin_face": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/pumpkin_face_lit": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/crafting_table": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/crafting_table_top": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/furnace": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/furnace_top": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/barrel": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/barrel_top": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/chest": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/bookshelf": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/jukebox_top": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/lodestone": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/lodestone_top": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/target": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/scaffolding": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/ladder": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/iron_bars": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/chain": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/chain_copper": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/chain_copper_oxidized": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/lantern": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/lantern_soul": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/torch": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/campfire": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/bush": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/firefly_bush": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/sweet_berry_bush": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/deadbush": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/torchflower": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/brown_mushroom": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/red_mushroom": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/seagrass": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/spore_blossom": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/weeping_vines": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/resin_clump": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/sculk_vein": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  },
  "c/pink_petals": {
   "by": "claude",
-  "approved": false,
+  "approved": true,
   "note": ""
  }
 }
