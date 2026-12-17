@@ -6,15 +6,33 @@ export const GATE = { x0: -168, x1: -168, y0: 0, y1: 4, z0: -152, z1: -149 };
 
 /** LEGO birleştirme alanı: köy duvarının doğusundaki düzlük. Giriş kapının önünde, iki yanında ışık sütunu. */
 export const BUILD_AREA = {
-  x0: -160, x1: -64, z0: -198, z1: -102, groundY: 0,
+  // Egemen'in evi (x -152..-137, z -192..-178) ve yanındaki ağaç (z -174..-166) dışarıda kalsın diye güneye çekildi
+  x0: -167, x1: -56, z0: -163, z1: -89, groundY: 0,
   beams: [
     { x: -164.5, z: -154.5, color: '#9fd8ff' },
     { x: -164.5, z: -146.5, color: '#ffd6a0' },
   ],
 };
 
-export function applyEdits(chunks: Map<string, ChunkData>, origin: [number, number, number]): void {
+/** Yapım alanının düzlenen yüksekliği: zeminin üstünde bu kadar blok boşaltılır */
+const CLEAR_UP_TO = 40;
+
+export function applyEdits(chunks: Map<string, ChunkData>, origin: [number, number, number], palette: string[]): void {
   const [ox, oy, oz] = origin;
+  // yapım alanı: zemin (y=-1) düz kar bloğu, üstü boş — yarım kar katmanı, ot, çiçek kalmaz
+  const snow = palette.indexOf('minecraft:snow');
+  for (let x = BUILD_AREA.x0; x <= BUILD_AREA.x1; x++) for (let z = BUILD_AREA.z0; z <= BUILD_AREA.z1; z++) {
+    const lx = x - ox, lz = z - oz;
+    const c = chunks.get(`${lx >> 4},${lz >> 4}`);
+    if (!c) continue;
+    const col = (lz & 15) * 16 + (lx & 15);
+    const fy = BUILD_AREA.groundY - 1 - oy;
+    if (snow >= 0 && fy >= 0 && fy < c.height) c.blocks[fy * 256 + col] = snow;
+    for (let y = BUILD_AREA.groundY; y <= CLEAR_UP_TO; y++) {
+      const ly = y - oy;
+      if (ly >= 0 && ly < c.height) c.blocks[ly * 256 + col] = 0;
+    }
+  }
   for (let x = GATE.x0; x <= GATE.x1; x++) for (let z = GATE.z0; z <= GATE.z1; z++) {
     const lx = x - ox, lz = z - oz;
     const c = chunks.get(`${lx >> 4},${lz >> 4}`);

@@ -70,7 +70,7 @@ export class WorldView {
       }
     }));
 
-    applyEdits(this.chunks, region.origin);
+    applyEdits(this.chunks, region.origin, region.palette);
 
     // Mesh'leri worker'larda üret
     const workers = Array.from({ length: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) },
