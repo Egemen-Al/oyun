@@ -1,5 +1,6 @@
 // Klavye + fare (pointer lock) ve dokunmatik (sol joystick, sağ bakış, zıplama düğmesi).
 import type { PlayerInput } from './controller';
+import { MouseFilter, DoubleTap } from './mouse';
 
 export class InputManager {
   yaw = 0;
@@ -14,21 +15,56 @@ export class InputManager {
   /** main her karede oyuncunun uçup uçmadığını yazar (Shift uçarken alçalır) */
   flying = false;
   private downBtn?: HTMLButtonElement;
+  /** sohbet açıkken false: tuşlar ve fare oyuna gitmez */
+  enabled = true;
+  private mouse = new MouseFilter();
+  private wTap = new DoubleTap(300);
+  private wSprint = false;
   readonly touch: boolean;
   private stick?: HTMLDivElement;
   private knob?: HTMLDivElement;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-    window.addEventListener('keydown', (e) => { if (!(e.target instanceof HTMLInputElement)) this.keys.add(e.code); });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
-    window.addEventListener('blur', () => this.keys.clear());
-    canvas.addEventListener('click', () => { if (!this.touch && document.pointerLockElement !== canvas) canvas.requestPointerLock?.(); });
+    const GAME = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlLeft', 'ControlRight']);
+    window.addEventListener('keydown', (e) => {
+      const t = e.target as HTMLElement;
+      if (!this.enabled || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return;
+      // oyun tuşları ve oyun sırasında Ctrl kısayolları tarayıcıya gitmesin (Ctrl+D yer işareti vb.)
+      if (GAME.has(e.code) || (e.ctrlKey && document.pointerLockElement === canvas)) e.preventDefault();
+      if (e.code === 'KeyW' && !e.repeat && this.wTap.press(performance.now())) this.wSprint = true;
+      this.keys.add(e.code);
+    });
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+      if (e.code === 'KeyW') this.wSprint = false;
+    });
+    window.addEventListener('blur', () => { this.keys.clear(); this.wSprint = false; });
+    canvas.addEventListener('click', () => { if (!this.touch && this.enabled && document.pointerLockElement !== canvas) this.lock(); });
     window.addEventListener('mousemove', (e) => {
-      if (document.pointerLockElement !== canvas) return;
+      if (document.pointerLockElement !== canvas || !this.enabled) return;
+      if (!this.mouse.accept(e.movementX, e.movementY)) return;
       this.turn(e.movementX * 0.0025, e.movementY * 0.0025);
     });
     if (this.touch) this.setupTouch();
+  }
+
+  /** Ham fare hareketi (işletim sistemi hızlandırması yok) varsa onu iste */
+  lock() {
+    const c = this.canvas as HTMLCanvasElement & { requestPointerLock(o?: { unadjustedMovement?: boolean }): Promise<void> | void };
+    try {
+      const r = c.requestPointerLock({ unadjustedMovement: true });
+      if (r && typeof (r as Promise<void>).catch === 'function') (r as Promise<void>).catch(() => { try { c.requestPointerLock(); } catch { /* yok say */ } });
+    } catch { try { c.requestPointerLock(); } catch { /* yok say */ } }
+  }
+
+  setEnabled(on: boolean) {
+    this.enabled = on;
+    this.keys.clear();
+    this.wSprint = false;
+    this.jumpTouch = this.downTouch = false;
+    Object.assign(this.joy, { id: -1, dx: 0, dy: 0 });
+    this.look.id = -1;
   }
 
   private turn(dx: number, dy: number) {
@@ -44,7 +80,7 @@ export class InputManager {
     this.stick = ui.querySelector('.cubuk')!;
     this.knob = ui.querySelector('.topuz')!;
     const jump = ui.querySelector<HTMLButtonElement>('.zipla')!;
-    jump.addEventListener('touchstart', (e) => { e.preventDefault(); this.jumpTouch = true; }, { passive: false });
+    jump.addEventListener('touchstart', (e) => { e.preventDefault(); if (this.enabled) this.jumpTouch = true; }, { passive: false });
     jump.addEventListener('touchend', () => { this.jumpTouch = false; });
     this.downBtn = ui.querySelector<HTMLButtonElement>('.alcal')!;
     this.downBtn.addEventListener('touchstart', (e) => { e.preventDefault(); this.downTouch = true; }, { passive: false });
@@ -69,6 +105,7 @@ export class InputManager {
     }
     c.addEventListener('touchstart', (e) => {
       e.preventDefault();
+      if (!this.enabled) return;
       for (const t of Array.from(e.changedTouches)) {
         if (t.clientX < innerWidth * 0.4 && this.joy.id < 0) Object.assign(this.joy, { id: t.identifier, x0: t.clientX, y0: t.clientY, dx: 0, dy: 0 });
         else if (this.look.id < 0) Object.assign(this.look, { id: t.identifier, x: t.clientX, y: t.clientY });
@@ -95,8 +132,8 @@ export class InputManager {
     let mx = 0, mz = 0, sprint = false;
     const k = this.keys;
     const shift = k.has('ShiftLeft') || k.has('ShiftRight'), ctrl = k.has('ControlLeft') || k.has('ControlRight');
-    // yerde: Shift ya da Ctrl koşar. Uçarken: Shift alçalır, Ctrl hızlanır (Minecraft gibi)
-    if (ctrl || (shift && !this.flying)) sprint = true;
+    // W'ye çift basış (Minecraft gibi) her zaman koşar/hızlı uçar; yerde Shift de koşar; uçarken Shift alçalır
+    if (this.wSprint || ctrl || (shift && !this.flying)) sprint = true;
     const down = (this.flying && shift) || this.downTouch;
     if (this.downBtn) { this.downBtn.hidden = !this.flying; if (!this.flying) this.downTouch = false; }
     if (k.has('KeyW') || k.has('ArrowUp')) mz -= 1;

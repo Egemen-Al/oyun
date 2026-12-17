@@ -26,3 +26,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #151a2e; fon
 .alcal { position: absolute; right: max(28px, env(safe-area-inset-right)); bottom: calc(max(40px, env(safe-area-inset-bottom)) + 84px); width: 60px; height: 60px; border-radius: 50%; border: 2px solid #ffffff66; background: #ffffff33; color: #fff; font-size: 26px; pointer-events: auto; touch-action: none; }
 .koordinat { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); padding: 6px 10px; border-radius: 8px; background: #0009; color: #eef3ff; font: 13px ui-monospace, monospace; pointer-events: none; white-space: pre; }
 .fps { top: calc(max(12px, env(safe-area-inset-top)) + 34px); }
+.sohbet { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: min(460px, 80vw); display: flex; flex-direction: column; gap: 6px; pointer-events: none; font: 14px system-ui, sans-serif; color: #fff; z-index: 5; }
+.sohbet-liste { display: flex; flex-direction: column; gap: 2px; max-height: 40vh; overflow-y: auto; }
+.sohbet-satir { background: #0008; padding: 3px 8px; border-radius: 4px; text-shadow: 0 1px 1px #000; overflow-wrap: anywhere; animation: sohbet-sol 1.5s ease forwards; animation-play-state: running; }
+.sohbet.acik .sohbet-satir { animation: none; }
+.sohbet b { color: #bfe2ff; font-weight: 600; }
+@keyframes sohbet-sol { from { opacity: 1 } to { opacity: 0 } }
+.sohbet-form { display: none; }
+.sohbet.acik { pointer-events: auto; }
+.sohbet.acik .sohbet-form { display: block; }
+.sohbet-form input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 6px; border: 1px solid #ffffff55; background: #000a; color: #fff; font: 15px system-ui, sans-serif; outline: none; }
+.sohbet.dokunmatik { top: calc(max(12px, env(safe-area-inset-top)) + 64px); bottom: auto; flex-direction: column-reverse; width: min(380px, 70vw); }
+.sohbet.dokunmatik .sohbet-form input { font-size: 16px; }
+.sohbet-dugme { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); width: 44px; height: 44px; border-radius: 10px; border: 1px solid #ffffff44; background: #0009; font-size: 22px; pointer-events: auto; z-index: 6; }
+body.dokunmatik .koordinat { left: calc(max(12px, env(safe-area-inset-left)) + 54px); }
+body.dokunmatik .fps { left: calc(max(12px, env(safe-area-inset-left)) + 54px); }

@@ -10,6 +10,7 @@ import { FpsMeter } from './ui/fps';
 import { runBench } from './bench';
 import { Beams } from './env/beams';
 import { BUILD_AREA } from './world/edits';
+import { Chat, LocalTransport } from './ui/chat';
 import './style.css';
 
 const canvas = document.getElementById('oyun') as HTMLCanvasElement;
@@ -97,6 +98,18 @@ world.load().then(() => {
   input.sensitivity = settings.sensitivity;
   input.yaw = world.spawnYaw;
   input.pitch = 0;
+  if (input.touch) document.body.classList.add('dokunmatik');
+  const chatIn = input;
+  new Chat({
+    touch: input.touch,
+    // giriş sistemi gelince (2. aşama) oyuncunun adı buradan gelecek
+    name: () => localStorage.getItem('kis-isim') || 'Ben',
+    transport: new LocalTransport(),
+    onOpenChange: (open) => {
+      chatIn.setEnabled(!open);
+      if (!open && !chatIn.touch) chatIn.lock();
+    },
+  });
   const cross = document.createElement('div');
   cross.className = 'nisangah';
   cross.innerHTML = '<svg viewBox="0 0 26 26" width="26" height="26"><g stroke="#111" stroke-width="3" stroke-linecap="round"><path d="M13 3v6M13 17v6M3 13h6M17 13h6"/></g></svg>';
