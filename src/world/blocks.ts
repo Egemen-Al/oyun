@@ -12,6 +12,8 @@ export interface BlockDef {
   transparent: boolean;
   cutout: boolean;
   light: number;
+  /** layer: yükseklik (0-1); slab/stairs: üst yarı mı; stairs: yön 0=+x 1=-x 2=+z 3=-z; sameCull: aynı blokla arası çizilmez */
+  params?: { height?: number; top?: boolean; facing?: number };
 }
 
 const COLORS = ['white', 'light_gray', 'gray', 'black', 'brown', 'red', 'orange', 'yellow', 'lime', 'green', 'cyan', 'light_blue', 'blue', 'purple', 'magenta', 'pink'];
@@ -130,6 +132,7 @@ function def(shape: Shape, tex: BlockDef['tex'], o: Partial<BlockDef> = {}): Blo
     transparent: o.transparent ?? false,
     cutout: o.cutout ?? (shape === 'cross' || shape === 'lantern' || shape === 'torch' || shape === 'campfire'),
     light: o.light ?? 0,
+    params: o.params,
   };
 }
 
@@ -203,10 +206,10 @@ export function resolveBlock(entry: string): BlockDef {
   if (NONE.has(name) || name.startsWith('light_block')) return def('none', all('hava'), { solid: false });
 
   if (name === 'water') return def('liquid', all(c('water')), { solid: false, transparent: true });
-  if (name === 'snow_layer') return def('layer', all(e('grass_block/grass_block_top')), { solid: false });
-  if (name === 'moss_carpet') return def('layer', all(c('moss')), { solid: false });
-  if (name === 'leaf_litter') return def('layer', all(c('leaf_litter')), { solid: false, cutout: true });
-  if (name === 'pink_petals') return def('layer', all(c('pink_petals')), { solid: false, cutout: true });
+  if (name === 'snow_layer') return def('layer', all(e('grass_block/grass_block_top')), { solid: false, params: { height: (Number(st.height ?? 0) + 1) / 8 } });
+  if (name === 'moss_carpet') return def('layer', all(c('moss')), { solid: false, params: { height: 1 / 16 } });
+  if (name === 'leaf_litter') return def('layer', all(c('leaf_litter')), { solid: false, cutout: true, params: { height: 1 / 16 } });
+  if (name === 'pink_petals') return def('layer', all(c('pink_petals')), { solid: false, cutout: true, params: { height: 1 / 16 } });
   if (name === 'lantern' || name === 'soul_lantern' || name.endsWith('copper_lantern')) return def('lantern', all(c(name.includes('soul') ? 'lantern_soul' : 'lantern')), { light: name.includes('soul') ? 10 : 15 });
   if (name === 'torch' || name === 'copper_torch') return def('torch', all(c('torch')), { light: 14, solid: false });
   if (name === 'campfire' || name === 'soul_campfire') return def('campfire', all(c('campfire')), { light: LIGHT[name], solid: false });
@@ -226,12 +229,18 @@ export function resolveBlock(entry: string): BlockDef {
       const tex = materialTex(base) ?? materialTex(base + 's') ?? materialTex(base + '_planks');
       if (!tex) break;
       const isGlass = /glass/.test(name);
-      return def(shape, tex, { transparent: isGlass, solid: shape !== 'none' && shape !== 'layer' ? undefined : false });
+      const params: BlockDef['params'] = {
+        top: st['minecraft:vertical_half'] === 'top' || st.top_slot_bit === '1' || st.upside_down_bit === '1',
+        facing: Number(st.weirdo_direction ?? 0),
+        height: suf === '_trapdoor' ? 3 / 16 : 1 / 16,
+      };
+      return def(shape, tex, { transparent: isGlass, cutout: shape === 'pane' && !isGlass, solid: shape !== 'none' && shape !== 'layer' ? undefined : false, params });
     }
   }
 
   const tex = materialTex(name);
   if (!tex) return def('cube', all('eksik'));
+  if (name.endsWith('_leaves')) return def('cube', tex, { cutout: true });
   const transparent = /glass|^ice$|^beacon$/.test(name) && name !== 'tinted_glass';
   return def('cube', tex, { transparent, light: LIGHT[name] ?? 0 });
 }
