@@ -70,6 +70,28 @@ describe('oyuncu', () => {
     expect(p.position.z).toBeCloseTo(z3, 3);
   });
 
+  it('koşma bir basışla başlar, W bırakılana kadar sürer (Minecraft gibi)', () => {
+    const p = new PlayerController({ boxesAt: floor, spawn: { x: 0.5, y: 1, z: 0.5 }, minY: -10 });
+    p.update(1 / 60, { ...still, moveZ: -1, sprint: true });
+    for (let i = 0; i < 30; i++) p.update(1 / 60, { ...still, moveZ: -1 });
+    expect(p.sprinting).toBe(true);
+    p.update(1 / 60, still);
+    expect(p.sprinting).toBe(false);
+    for (let i = 0; i < 5; i++) p.update(1 / 60, { ...still, moveZ: -1 });
+    expect(p.sprinting).toBe(false);
+  });
+
+  it('duvara çarpınca koşma biter', () => {
+    const wall = (_x: number, y: number, z: number) => (y === 0 || z <= -4 ? [[0, 0, 0, 1, 1, 1] as [number, number, number, number, number, number]] : []);
+    const p = new PlayerController({ boxesAt: wall, spawn: { x: 0.5, y: 1, z: 0.5 }, minY: -10 });
+    p.update(1 / 60, { ...still, moveZ: -1, sprint: true });
+    for (let i = 0; i < 20; i++) p.update(1 / 60, { ...still, moveZ: -1 });
+    expect(p.sprinting).toBe(true);
+    for (let i = 0; i < 90; i++) p.update(1 / 60, { ...still, moveZ: -1 });
+    expect(p.position.z).toBeGreaterThan(-3.1);
+    expect(p.sprinting).toBe(false);
+  });
+
   it('yavaş iki zıplama uçmayı açmaz', () => {
     const p = new PlayerController({ boxesAt: floor, spawn: { x: 0.5, y: 1, z: 0.5 }, minY: -10 });
     p.update(1 / 60, { ...still, jump: true });

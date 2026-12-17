@@ -60,7 +60,7 @@ export class Chat {
         this.receive(m);
         opts.transport.send(m);
       }
-      if (!opts.touch) this.close();
+      this.close();
     });
     this.field.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); this.close(); }
@@ -72,6 +72,10 @@ export class Chat {
       if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return;
       if (e.code === 'KeyT' || e.code === 'Enter') { e.preventDefault(); this.show(); }
     });
+    // telefonda oyuna dokununca sohbet kapanır, kontroller geri gelir
+    window.addEventListener('touchstart', (e) => {
+      if (this.open && e.target instanceof HTMLCanvasElement) this.close();
+    }, { capture: true });
     opts.transport.onMessage((m) => this.receive(m));
   }
 

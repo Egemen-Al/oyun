@@ -48,7 +48,10 @@ export class PlayerController {
     if (len > 1) { mx /= len; mz /= len; }
     // yaw = 0 iken ileri (moveZ = -1) -z yönü
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
-    this.sprinting = input.sprint && mz < -0.3;
+    // Minecraft gibi: koşma tuşuna bir kez basmak yeter; ileri gitmeyi bırakınca ya da duvara takılınca biter
+    const forward = mz < -0.3;
+    if (!forward) this.sprinting = false;
+    else if (input.sprint) this.sprinting = true;
     const sp = this.flying ? (this.sprinting ? FLY_SPRINT : FLY) : this.sprinting ? SPRINT : SPEED;
     const tx = (mx * c + mz * s) * sp, tz = (-mx * s + mz * c) * sp;
     // Minecraft hissi: yerde neredeyse anında, havada biraz, uçarken belirgin süzülme
@@ -73,6 +76,7 @@ export class PlayerController {
     // duvara çarpınca o yöndeki hız sıfırlanır (süzülürken duvara yapışıp kaymasın)
     if (Math.abs(r.pos.x - before.x) + 1e-6 < Math.abs(wx * dt)) this.vx = (r.pos.x - before.x) / dt;
     if (Math.abs(r.pos.z - before.z) + 1e-6 < Math.abs(wz * dt)) this.vz = (r.pos.z - before.z) / dt;
+    if (this.sprinting && Math.hypot(r.pos.x - before.x, r.pos.z - before.z) < Math.hypot(wx, wz) * dt * 0.3 && Math.hypot(wx, wz) > 2) this.sprinting = false;
     this.onGround = r.onGround;
     if (this.flying && r.onGround) this.flying = false;
     if (r.onGround || r.hitHead) this.velocityY = r.onGround ? 0 : Math.min(0, this.velocityY);
