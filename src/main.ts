@@ -7,6 +7,7 @@ import { Snow } from './env/snow';
 import { AutoQuality, initialProfile, profileFor, type QualityProfile } from './env/quality';
 import { mountSettingsPanel, type Settings } from './ui/settings';
 import { FpsMeter } from './ui/fps';
+import { runBench } from './bench';
 import './style.css';
 
 const canvas = document.getElementById('oyun') as HTMLCanvasElement;
@@ -88,6 +89,22 @@ world.load().then(() => {
   const input = new InputManager(canvas);
   const player = new PlayerController({ boxesAt: world.boxesAt, spawn: world.spawn, minY: world.bounds.min.y - 5 });
   Object.assign(window, { world, player, input, sky, snow, renderer, profileFor, applyProfile });
+  if (new URLSearchParams(location.search).has('olcum')) {
+    const out = document.createElement('pre');
+    out.className = 'olcum';
+    out.textContent = 'Ölçülüyor…';
+    document.body.appendChild(out);
+    const sp = world.spawn;
+    runBench({
+      renderer, scene, camera, applyProfile,
+      update: () => { sky.update(new Date(), camera); world.update(camera); },
+      spots: [
+        { name: 'meydan', pos: new THREE.Vector3(sp.x, sp.y + 1.6, sp.z), yaw: 0 },
+        { name: 'köy kenarı', pos: new THREE.Vector3(world.bounds.min.x + 40, sp.y + 8, world.bounds.min.z + 40), yaw: -Math.PI * 0.75 },
+      ],
+    }).then((t) => { out.textContent = t + `\n\n${navigator.userAgent}\ndpr ${devicePixelRatio}, ekran ${innerWidth}x${innerHeight}`; (window as unknown as { olcum: string }).olcum = t; });
+    return;
+  }
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
     const ms = now - last;
