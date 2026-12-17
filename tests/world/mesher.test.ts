@@ -85,4 +85,15 @@ describe('mesher', () => {
     expect(near).toBeGreaterThan(0.5);
     expect(far).toBe(0);
   });
+
+  it('yan yana kar katmanları arası yüz çizilmez', () => {
+    // iki katman: her biri üst + 3 dış yan (alt yüz zemine, ortak yan birbirine kapalı) = 2 * 4 quad
+    const m = meshChunk(chunk([[5, 0, 5, 1], [6, 0, 5, 1], [5, 1, 5, 4], [6, 1, 5, 4]]), {}, DEFS, ATLAS);
+    const stone = 2 * 5 - 0; // iki taş: ortak yan gizli, alt yüzler dünyanın tabanı → çizilmez; üstler katmanla kapalı değil
+    expect(m.opaque.indices.length / 6).toBe(8 + stone - 2 + 0);
+  });
+
+  it('dünyanın tabanındaki alt yüz çizilmez', () => {
+    expect(meshChunk(chunk([[5, 0, 5, 1]]), {}, DEFS, ATLAS).opaque.indices.length).toBe(30);
+  });
 });

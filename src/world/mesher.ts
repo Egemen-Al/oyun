@@ -88,9 +88,12 @@ export function meshChunk(c: ChunkData, n: Neighbors, palette: BlockDef[], atlas
 
   const tile = (name: string) => atlas.tiles[name] ?? atlas.tiles['eksik'] ?? [0, 0, 1, 1];
 
+  let lastY = -1;
   const hides = (self: number, sd: BlockDef, x: number, y: number, z: number) => {
+    if (y < 0) return true; // dünyanın tabanı hiç görünmez
     const nid = idAt(x, y, z), nd = palette[nid] ?? AIR;
     if (opaqueCube(nd)) return true;
+    if (sd.shape === 'layer' && nd.shape === 'layer' && y === lastY && (nd.params?.height ?? 0) >= (sd.params?.height ?? 0)) return true;
     if (nid === self && (sd.shape === 'cube' || sd.shape === 'liquid')) return true;
     return false;
   };
@@ -102,6 +105,7 @@ export function meshChunk(c: ChunkData, n: Neighbors, palette: BlockDef[], atlas
     for (const f of FACES) {
       const [dx, dy, dz] = f.d;
       const onEdge = (dx === 1 && box[3] === 1) || (dx === -1 && box[0] === 0) || (dy === 1 && box[4] === 1) || (dy === -1 && box[1] === 0) || (dz === 1 && box[5] === 1) || (dz === -1 && box[2] === 0);
+      lastY = by;
       if (onEdge && hides(id, d, bx + dx, by + dy, bz + dz)) continue;
       const local = f.verts(box);
       const t = tile(d.tex[f.tex]);
@@ -132,7 +136,7 @@ export function meshChunk(c: ChunkData, n: Neighbors, palette: BlockDef[], atlas
   const emitCross = (bx: number, by: number, bz: number, d: BlockDef) => {
     const b = out.cutout, t = tile(d.tex.side), glow = d.light > 0 ? 1 : glowAt(bx, by, bz);
     const uv = [[t[0], t[3]], [t[2], t[3]], [t[2], t[1]], [t[0], t[1]]];
-    const lo = 0.15, hi = 0.85;
+    const lo = 0.1875, hi = 0.8125;
     const planes = [[[lo, 0, lo], [hi, 0, hi], [hi, 1, hi], [lo, 1, lo]], [[lo, 0, hi], [hi, 0, lo], [hi, 1, lo], [lo, 1, hi]]];
     for (const pl of planes) {
       const v = pl.map((p) => [bx + p[0], by + p[1], bz + p[2]]);
@@ -188,4 +192,27 @@ export function meshChunk(c: ChunkData, n: Neighbors, palette: BlockDef[], atlas
     }
   }
   return { opaque: out.opaque.build(), cutout: out.cutout.build(), transparent: out.transparent.build() };
+}
+
+/** GPU'ya gidecek sıkı biçim: konum ×16 (Uint16), normal Int8, uv Uint16 normalize, renk/parlama Uint8 normalize. */
+export interface PackedPart { positions: Uint16Array; normals: Int8Array; uvs: Uint16Array; colors: Uint8Array; glow: Uint8Array; indices: Uint16Array | Uint32Array }
+export interface PackedMesh { opaque: PackedPart; cutout: PackedPart; transparent: PackedPart }
+
+export function packPart(p: MeshPart): PackedPart {
+  const positions = new Uint16Array(p.positions.length);
+  for (let i = 0; i < positions.length; i++) positions[i] = Math.round(p.positions[i] * 16);
+  const normals = new Int8Array(p.normals.length);
+  for (let i = 0; i < normals.length; i++) normals[i] = Math.round(p.normals[i] * 127);
+  const uvs = new Uint16Array(p.uvs.length);
+  for (let i = 0; i < uvs.length; i++) uvs[i] = Math.round(p.uvs[i] * 65535);
+  const colors = new Uint8Array(p.colors.length);
+  for (let i = 0; i < colors.length; i++) colors[i] = Math.round(p.colors[i] * 255);
+  const glow = new Uint8Array(p.glow.length);
+  for (let i = 0; i < glow.length; i++) glow[i] = Math.round(p.glow[i] * 255);
+  const indices = positions.length / 3 <= 65535 ? Uint16Array.from(p.indices) : p.indices;
+  return { positions, normals, uvs, colors, glow, indices };
+}
+
+export function packMesh(m: ChunkMesh): PackedMesh {
+  return { opaque: packPart(m.opaque), cutout: packPart(m.cutout), transparent: packPart(m.transparent) };
 }

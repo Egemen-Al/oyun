@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { resolveBlock, type BlockDef } from './blocks';
 import { loadChunk, type ChunkData } from './chunk';
-import type { AtlasJson, MeshPart } from './mesher';
+import type { AtlasJson, PackedPart } from './mesher';
 import type { WorkerIn, WorkerOut } from './mesher.worker';
 import { collisionBoxes, type Box } from '../player/collision';
 
@@ -119,17 +119,22 @@ export class WorldView {
     const g = new THREE.Group();
     g.position.set(ox + cx * 16, oy, oz + cz * 16);
     for (const kind of ['opaque', 'cutout', 'transparent'] as const) {
-      const part: MeshPart = m.mesh[kind];
+      const part: PackedPart = m.mesh[kind];
       if (!part.indices.length) continue;
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(part.positions, 3));
-      geo.setAttribute('normal', new THREE.BufferAttribute(part.normals, 3));
-      geo.setAttribute('uv', new THREE.BufferAttribute(part.uvs, 2));
-      geo.setAttribute('color', new THREE.BufferAttribute(part.colors, 3));
-      geo.setAttribute('glow', new THREE.BufferAttribute(part.glow, 1));
-      geo.setIndex(new THREE.BufferAttribute(part.indices, 1));
-      geo.computeBoundingSphere();
+      // GPU'ya yüklendikten sonra JS kopyasını bırak (telefonda bellek)
+      const free = function (this: THREE.BufferAttribute) { (this as unknown as { array: null }).array = null; };
+      const attr = (a: THREE.TypedArray, n: number, norm: boolean) => new THREE.BufferAttribute(a, n, norm).onUpload(free);
+      geo.setAttribute('position', attr(part.positions, 3, false));
+      geo.setAttribute('normal', attr(part.normals, 3, true));
+      geo.setAttribute('uv', attr(part.uvs, 2, true));
+      geo.setAttribute('color', attr(part.colors, 3, true));
+      geo.setAttribute('glow', attr(part.glow, 1, true));
+      geo.setIndex(new THREE.BufferAttribute(part.indices, 1).onUpload(free));
+      geo.computeBoundingSphere(); // dizi henüz bellekte
       const mesh = new THREE.Mesh(geo, this.materials[kind]);
+      mesh.scale.setScalar(1 / 16);
+      mesh.updateMatrix();
       mesh.userData.kind = kind;
       mesh.castShadow = kind !== 'transparent';
       mesh.receiveShadow = true;
