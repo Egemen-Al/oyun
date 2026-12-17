@@ -1,0 +1,33 @@
+{
+  "name": "kis-lego-dunyasi",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "world": "py -3 -I tools/world/export_region.py kaynak/eggmns.mcworld public/world",
+    "textures": "node tools/textures/extract_pack.mjs && node tools/textures/draw.mjs && node tools/textures/build_atlas.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
+    "@types/three": "^0.187.0",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "private": true
+}
