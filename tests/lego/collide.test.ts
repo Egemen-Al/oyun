@@ -33,3 +33,17 @@ describe('LEGO çarpışması', () => {
     expect(r2.pos.y).toBeCloseTo(0.35, 5);
   });
 });
+
+import { matrixBox } from '../../src/lego/collide';
+describe('set parçası kutusu', () => {
+  it('dönüş matrisiyle kutu döner ve ölçeklenir', () => {
+    const box = [-40, -24, -20, 40, 4, 20];
+    // y ekseni etrafında 90°: x' = z, z' = -x ; öteleme (0, 24, 0) LDU
+    const m = [0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 24, 0];
+    const b = matrixBox(box, m, 0.0125, { x: 10, y: 0, z: 5 });
+    expect(b[3] - b[0]).toBeCloseTo(0.5, 5);
+    expect(b[5] - b[2]).toBeCloseTo(1, 5);
+    expect(b[1]).toBeCloseTo(0, 5);
+    expect(b[0]).toBeCloseTo(10 - 0.25, 5);
+  });
+});

@@ -12,6 +12,8 @@ import { Beams } from './env/beams';
 import { LegoView } from './lego/legoView';
 import { showcase } from './lego/showcase';
 import { Portals } from './ui/portals';
+import { BuildManager } from './lego/buildManager';
+import { ShopUI } from './ui/shop';
 import { BUILD_AREA } from './world/edits';
 import { Chat } from './ui/chat';
 import { girisYap } from './ui/login';
@@ -115,7 +117,8 @@ world.load().then(async () => {
   // LEGO parçaları köyden sonra gelir, yükleme beklenmez
   const lv = new LegoView(scene, renderer, import.meta.env.BASE_URL, sky.night);
   lv.setQuality(profile.standardMaterial, profile.shadows);
-  lv.load().then(() => { lego = lv; return lv.build(showcase(lv.parts)); }).catch((e) => console.warn('LEGO yüklenemedi', e));
+  const legoReady = lv.load().then(() => { lego = lv; return lv.build(showcase(lv.parts)); });
+  legoReady.catch((e) => console.warn('LEGO yüklenemedi', e));
   input = new InputManager(canvas);
   input.sensitivity = settings.sensitivity;
   input.yaw = world.spawnYaw;
@@ -161,7 +164,25 @@ world.load().then(async () => {
     chatIn.yaw = p.to.yaw;
     chatIn.pitch = 0;
   });
-  Object.assign(window, { world, player, input, sky, snow, renderer, profileFor, applyProfile, scene, camera, getLego: () => lego });
+  // Mağaza ve yapım: herkes kendi setini yapar, Supabase kanalıyla öteki de görür
+  let builds: BuildManager | null = null;
+  legoReady.then(async () => {
+    const bm = new BuildManager(lv, import.meta.env.BASE_URL, ben?.id ?? 'yerel', (s) => kanal?.yapimGonder(s), showcase(lv.parts));
+    if (kanal) kanal.onYapim = (s) => bm.receive(s);
+    await bm.init();
+    builds = bm;
+    new ShopUI(bm, lv, {
+      touch: chatIn.touch,
+      where: () => player.position,
+      goPlot: (o) => { player.teleport({ x: o.x, y: 0, z: o.z + 7 }); chatIn.yaw = 0; chatIn.pitch = -0.35; },
+      setOpen: (open) => {
+        chatIn.setEnabled(!open);
+        if (open) document.exitPointerLock?.();
+        else if (!chatIn.touch) chatIn.lock();
+      },
+    });
+  }).catch((e) => console.warn('Mağaza yüklenemedi', e));
+  Object.assign(window, { getBuilds: () => builds, world, player, input, sky, snow, renderer, profileFor, applyProfile, scene, camera, getLego: () => lego });
   if (OLCUM) {
     const out = document.createElement('pre');
     out.className = 'olcum';

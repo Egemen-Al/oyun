@@ -1,19 +1,24 @@
-// LDraw parçalarını oyunun okuduğu sıkıştırılmış ağlara çevirir.
-// Kullanım: node tools/lego/convert.mjs <ldraw klasörü>
-// Çıktı: public/lego/parts/<parça>.bin.gz (yüksek: 48 dilimli yuvarlaklar) ve <parça>.lo.bin.gz (16 dilim, uzak/zayıf cihaz),
-//        public/lego/parts.json (kutular, üçgen sayıları), public/lego/colors.json (LDConfig renkleri)
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+// LDraw parçalarını ve resmi setleri oyunun okuduğu dosyalara çevirir.
+// Kullanım: node tools/lego/convert.mjs <ldraw klasörü> [set klasörü]
+// Çıktı:
+//   public/lego/parts/<parça>.bin.gz (48 dilimli yuvarlaklar) ve <parça>.lo.bin.gz (16 dilim)
+//   public/lego/parts.json (kutular, üçgen sayıları), public/lego/colors.json (LDConfig renkleri)
+//   public/lego/sets.json (mağaza listesi) ve public/lego/sets/<set>.json (yapım sırası ve torbalar)
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { flatten, smooth } from './ldraw.mjs';
+import { parseMpd, expandModel, splitBags, partKey } from './sets.mjs';
 
 const LD = process.argv[2];
+const SETS_DIR = process.argv[3] ?? 'kaynak/setler';
 if (!LD) { console.error('ldraw klasörünü ver'); process.exit(1); }
 const OUT = 'public/lego';
 mkdirSync(join(OUT, 'parts'), { recursive: true });
+mkdirSync(join(OUT, 'sets'), { recursive: true });
 
-// İlk koleksiyon: en çok kullanılan tuğla, plaka, karo, eğim ve yuvarlaklar
-export const PARTS = {
+// Vitrin ve serbest yapım için temel parçalar
+const BASIC = {
   '3005': 'Tuğla 1x1', '3004': 'Tuğla 1x2', '3622': 'Tuğla 1x3', '3010': 'Tuğla 1x4', '3009': 'Tuğla 1x6', '3008': 'Tuğla 1x8',
   '3003': 'Tuğla 2x2', '3002': 'Tuğla 2x3', '3001': 'Tuğla 2x4', '2456': 'Tuğla 2x6',
   '3024': 'Plaka 1x1', '3023': 'Plaka 1x2', '3623': 'Plaka 1x3', '3710': 'Plaka 1x4', '3666': 'Plaka 1x6',
@@ -24,13 +29,21 @@ export const PARTS = {
   '60592': 'Pencere 1x2x2', '60593': 'Pencere 1x2x3', '60594': 'Pencere 1x4x3', '60596': 'Kapı çerçevesi 1x4x6',
 };
 
+// Mağazadaki setler: dosya adı → Türkçe ad (LDraw OMR, CC BY)
+const SETS = {
+  '40776-1': 'Sıcak Çikolata Standı', '40866-1': "Noel Baba'nın Kızağı", '40138-1': 'Noel Treni', '60083-1': 'Kar Küreme Kamyonu',
+  '349-1': 'İsviçre Dağ Evi', '4533-1': 'Ray Kar Temizleyici', '30028-1': 'Kapı Çelengi', '561412-1': 'Yılbaşı Ağacı',
+};
+
 const cache = new Map();
 const read = (p) => { if (!cache.has(p)) cache.set(p, existsSync(p) ? readFileSync(p, 'utf8') : null); return cache.get(p); };
+let embedded = new Map(); // setin içine gömülü parçalar (çıkartmalı/desenli)
 const resolve = (n, hires) => {
+  const k = n.toLowerCase().replace(/\\/g, '/');
+  if (embedded.has(k)) return embedded.get(k);
   const tries = [];
-  if (hires) tries.push(join(LD, 'p', '48', n));
-  tries.push(join(LD, 'parts', n), join(LD, 'p', n));
-  if (!n.endsWith('.dat')) tries.push(join(LD, 'parts', n + '.dat'));
+  if (hires) tries.push(join(LD, 'p', '48', k));
+  tries.push(join(LD, 'parts', k), join(LD, 'p', k));
   for (const t of tries) { const s = read(t); if (s != null) return s; }
   return null;
 };
@@ -55,14 +68,16 @@ function pack(m) {
 
 const manifest = {};
 let totalBytes = 0;
-for (const [id, name] of Object.entries(PARTS)) {
-  const file = id + '.dat';
-  if (!resolve(file, false)) { console.warn('yok:', id); continue; }
+const warned = new Set();
+function convertPart(file, id, name) {
+  if (manifest[id]) return true;
+  if (!resolve(file, false)) { if (!warned.has(file)) console.warn('yok:', file); warned.add(file); return false; }
   const entry = { name };
   for (const [hires, suffix] of [[true, ''], [false, '.lo']]) {
     const f = flatten(file, resolve, { hires });
-    if (f.missing.length) console.warn(id, 'eksik alt dosya:', f.missing.join(', '));
+    for (const ms of f.missing) if (!warned.has(ms)) { warned.add(ms); console.warn(id, 'eksik alt dosya:', ms); }
     const m = smooth(f.tris, f.colors, 35);
+    if (!m.idx.length) return false;
     const gz = pack(m);
     totalBytes += gz.length;
     writeFileSync(join(OUT, 'parts', id + suffix + '.bin.gz'), gz);
@@ -74,11 +89,36 @@ for (const [id, name] of Object.entries(PARTS)) {
     }
   }
   manifest[id] = entry;
-  console.log(id.padEnd(7), name.padEnd(22), String(entry.tris).padStart(6), 'üçgen  (uzak:', entry.trisLo + ')');
+  return true;
 }
-writeFileSync(join(OUT, 'parts.json'), JSON.stringify(manifest, null, 1));
 
-// renkler: LDConfig.ldr
+for (const [id, name] of Object.entries(BASIC)) if (convertPart(id + '.dat', id, name)) manifest[id].basic = true;
+
+// Setler
+const shop = [];
+for (const [num, name] of Object.entries(SETS)) {
+  const path = join(SETS_DIR, num + '.mpd');
+  if (!existsSync(path)) { console.warn('set yok:', num); continue; }
+  const mpd = parseMpd(readFileSync(path, 'utf8'));
+  embedded = new Map([...mpd.files].filter(([k]) => k.endsWith('.dat')).map(([k, v]) => [k, v.join('\n')]));
+  const items = expandModel(mpd).filter((it) => convertPart(it.file, partKey(num, it.file, embedded), it.file.replace(/\.dat$/, '')));
+  for (const it of items) it.part = partKey(num, it.file, embedded);
+  const bags = splitBags(items);
+  const out = {
+    num, name, parts: items.length,
+    bags: bags.map((b, i) => ({ n: i + 1, from: b.from, to: b.to })),
+    // [parça, renk, adım, m00..m22 (Y yukarı), tx, ty, tz (LDU)]
+    items: items.map((it) => [it.part, it.color, it.step, ...it.m.map((v) => Math.round(v * 1e4) / 1e4)]),
+  };
+  writeFileSync(join(OUT, 'sets', num + '.json'), JSON.stringify(out));
+  const img = join(SETS_DIR, num + '.png');
+  if (existsSync(img)) copyFileSync(img, join(OUT, 'sets', num + '.png'));
+  shop.push({ num, name, parts: items.length, bags: bags.length, image: existsSync(img) ? `sets/${num}.png` : null });
+  console.log(num.padEnd(9), name.padEnd(24), String(items.length).padStart(4), 'parça,', bags.length, 'torba');
+}
+writeFileSync(join(OUT, 'sets.json'), JSON.stringify(shop, null, 1));
+writeFileSync(join(OUT, 'parts.json'), JSON.stringify(manifest));
+
 const colors = {};
 for (const line of readFileSync(join(LD, 'LDConfig.ldr'), 'utf8').split(/\r?\n/)) {
   const m = line.match(/!COLOUR\s+(\S+)\s+CODE\s+(\d+)\s+VALUE\s+#([0-9A-Fa-f]{6})\s+EDGE\s+#?([0-9A-Fa-f]{6})?(.*)$/);
@@ -89,4 +129,5 @@ for (const line of readFileSync(join(LD, 'LDConfig.ldr'), 'utf8').split(/\r?\n/)
   colors[m[2]] = { name: m[1].replace(/_/g, ' '), hex: '#' + m[3].toLowerCase(), ...(alpha ? { alpha: +alpha[1] / 255 } : {}), finish };
 }
 writeFileSync(join(OUT, 'colors.json'), JSON.stringify(colors));
-console.log(Object.keys(manifest).length, 'parça,', (totalBytes / 1024).toFixed(0), 'KB;', Object.keys(colors).length, 'renk');
+console.log(Object.keys(manifest).length, 'parça,', (totalBytes / 1024 / 1024).toFixed(1), 'MB;', Object.keys(colors).length, 'renk');
+void readdirSync;

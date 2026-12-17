@@ -1,0 +1,58 @@
+[
+ {
+  "num": "40776-1",
+  "name": "Sıcak Çikolata Standı",
+  "parts": 267,
+  "bags": 6,
+  "image": "sets/40776-1.png"
+ },
+ {
+  "num": "40866-1",
+  "name": "Noel Baba'nın Kızağı",
+  "parts": 191,
+  "bags": 4,
+  "image": "sets/40866-1.png"
+ },
+ {
+  "num": "40138-1",
+  "name": "Noel Treni",
+  "parts": 227,
+  "bags": 5,
+  "image": "sets/40138-1.png"
+ },
+ {
+  "num": "60083-1",
+  "name": "Kar Küreme Kamyonu",
+  "parts": 201,
+  "bags": 5,
+  "image": "sets/60083-1.png"
+ },
+ {
+  "num": "349-1",
+  "name": "İsviçre Dağ Evi",
+  "parts": 80,
+  "bags": 2,
+  "image": "sets/349-1.png"
+ },
+ {
+  "num": "4533-1",
+  "name": "Ray Kar Temizleyici",
+  "parts": 67,
+  "bags": 2,
+  "image": "sets/4533-1.png"
+ },
+ {
+  "num": "30028-1",
+  "name": "Kapı Çelengi",
+  "parts": 50,
+  "bags": 1,
+  "image": "sets/30028-1.png"
+ },
+ {
+  "num": "561412-1",
+  "name": "Yılbaşı Ağacı",
+  "parts": 34,
+  "bags": 1,
+  "image": "sets/561412-1.png"
+ }
+]

@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { decodePart, LDU, type PartData } from './partData';
-import { CellBoxes, placementBox } from './collide';
+import { CellBoxes, placementBox, matrixBox } from './collide';
 
 export interface LegoColor { name: string; hex: string; alpha?: number; finish: string }
-export interface PartInfo { name: string; tris: number; trisLo: number; box: number[] }
-export interface Placement { part: string; color: number; x: number; y: number; z: number; rotY?: number }
+export interface PartInfo { name: string; tris: number; trisLo: number; box: number[]; basic?: boolean }
+/** x,y,z blok. m yoksa: parçanın altı y'de, rotY ile döner. m varsa: x,y,z setin kökü, m 3x3+öteleme (LDU, Y yukarı) */
+export interface Placement { part: string; color: number; x: number; y: number; z: number; rotY?: number; m?: number[]; ghost?: boolean; next?: boolean }
 
 async function gunzip(buf: ArrayBuffer): Promise<ArrayBuffer> {
   const b = new Uint8Array(buf);
@@ -23,6 +24,11 @@ export class LegoView {
   private geos = new Map<string, Promise<THREE.BufferGeometry>>();
   private mats = new Map<string, THREE.Material>();
   private envMap: THREE.Texture | null = null;
+  /** sıradaki torbanın parçaları: nereye takılacağını gösteren yarı saydam buz mavisi */
+  private ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.22, depthWrite: false });
+  /** sıradaki parça: daha belirgin, sarı */
+  private nextMat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.7, depthWrite: false });
+  private gen = 0;
   private meshes: THREE.InstancedMesh[] = [];
   private placements: Placement[] = [];
   /** yüksek: 48 dilimli yuvarlaklar ve cilalı (clearcoat) yüzey; değilse 16 dilim, sade parlaklık */
@@ -98,40 +104,54 @@ export class LegoView {
 
   /** Verilen yerleşimleri (blok koordinatı, parçanın altı y'de) çizer; öncekileri siler */
   async build(list: Placement[]) {
+    const gen = ++this.gen;
     this.placements = list;
     this.cells.clear();
-    for (const p of list) if (this.parts[p.part]) this.cells.add(placementBox(this.parts[p.part].box, LDU, p));
+    for (const p of list) if (this.parts[p.part] && !p.ghost) this.cells.add(p.m ? matrixBox(this.parts[p.part].box, p.m, LDU, p) : placementBox(this.parts[p.part].box, LDU, p));
     const byKey = new Map<string, Placement[]>();
     for (const p of list) {
       if (!this.parts[p.part]) continue;
-      const k = p.part + '|' + p.color;
+      const k = p.part + '|' + p.color + (p.next ? '|n' : p.ghost ? '|g' : '');
       if (!byKey.has(k)) byKey.set(k, []);
       byKey.get(k)!.push(p);
     }
     const made: THREE.InstancedMesh[] = [];
     const tmp = new THREE.Object3D();
+    const mat4 = new THREE.Matrix4();
     await Promise.all([...byKey].map(async ([k, items]) => {
-      const [part, color] = k.split('|');
+      const [part, color, ghost] = k.split('|');
       const geo = await this.geometry(part);
       const groups = geo.groups;
-      const mats = groups.map((g) => this.material(g.materialIndex === 16 ? +color : g.materialIndex!));
+      const mats = groups.map((g) => (ghost === 'n' ? this.nextMat : ghost ? this.ghostMat : this.material(g.materialIndex === 16 ? +color : g.materialIndex!)));
       // InstancedMesh malzeme dizisinde grupların materialIndex'i sıra numarası olmalı
       const g2 = geo.clone();
       g2.groups.forEach((g, i) => (g.materialIndex = i));
       const mesh = new THREE.InstancedMesh(g2, mats, items.length);
       const minY = this.parts[part].box[1];
       items.forEach((p, i) => {
-        tmp.position.set(p.x, p.y - minY * LDU, p.z);
-        tmp.rotation.set(0, p.rotY ?? 0, 0);
-        tmp.scale.setScalar(LDU);
-        tmp.updateMatrix();
-        mesh.setMatrixAt(i, tmp.matrix);
+        if (p.m) {
+          const m = p.m;
+          mat4.set(
+            m[0] * LDU, m[1] * LDU, m[2] * LDU, p.x + m[9] * LDU,
+            m[3] * LDU, m[4] * LDU, m[5] * LDU, p.y + m[10] * LDU,
+            m[6] * LDU, m[7] * LDU, m[8] * LDU, p.z + m[11] * LDU,
+            0, 0, 0, 1,
+          );
+          mesh.setMatrixAt(i, mat4);
+        } else {
+          tmp.position.set(p.x, p.y - minY * LDU, p.z);
+          tmp.rotation.set(0, p.rotY ?? 0, 0);
+          tmp.scale.setScalar(LDU);
+          tmp.updateMatrix();
+          mesh.setMatrixAt(i, tmp.matrix);
+        }
       });
-      mesh.castShadow = this.shadows;
-      mesh.receiveShadow = this.shadows;
+      mesh.castShadow = this.shadows && !ghost;
+      mesh.receiveShadow = this.shadows && !ghost;
       mesh.computeBoundingSphere();
       made.push(mesh);
     }));
+    if (gen !== this.gen) { for (const m of made) m.geometry.dispose(); return; } // daha yenisi başladı
     for (const m of this.meshes) { this.group.remove(m); m.geometry.dispose(); }
     this.meshes = made;
     for (const m of made) this.group.add(m);

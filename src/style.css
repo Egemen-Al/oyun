@@ -67,3 +67,39 @@ body.dokunmatik-cihaz .fps { left: calc(max(12px, env(safe-area-inset-left)) + 5
 .oyuncu-ekle { display: flex; flex-direction: column; gap: 6px; }
 .hesap-mesaj { min-height: 1.2em; font-size: 13px; color: #cfe0ff; margin: 8px 0; }
 .hesap-panel .cikis { width: 100%; margin-top: 6px; }
+/* LEGO mağazası ve envanter */
+.magaza-dugme { position: fixed; top: max(12px, env(safe-area-inset-top)); right: calc(max(12px, env(safe-area-inset-right)) + 112px); width: 48px; height: 48px; border-radius: 14px; border: 1px solid #ffffff55; background: #1a2238aa; backdrop-filter: blur(8px); font-size: 22px; cursor: pointer; pointer-events: auto; z-index: 6; }
+.magaza-panel { position: fixed; z-index: 8; top: calc(max(12px, env(safe-area-inset-top)) + 56px); right: max(12px, env(safe-area-inset-right)); width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 90px); overflow: auto; padding: 14px 16px 12px; border-radius: 16px; background: #141a2ef0; color: #eef3ff; box-shadow: 0 10px 30px #0006; border: 1px solid #ffffff22; font: 14px system-ui, sans-serif; }
+.magaza-baslik { position: relative; display: flex; flex-direction: column; gap: 4px; padding-right: 40px; margin-bottom: 12px; }
+.magaza-baslik b { font-size: 18px; }
+.magaza-baslik span { color: #b9c4e0; line-height: 1.35; }
+.magaza-baslik .kapat { position: absolute; top: -4px; right: -6px; width: 40px; height: 40px; border: 0; background: none; color: inherit; font-size: 18px; cursor: pointer; }
+.magaza-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.set-kart { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 12px; background: #ffffff10; border: 1px solid #ffffff1a; }
+.set-kart.secili { border-color: #ffe27a; background: #ffe27a1a; }
+.set-kart img { width: 100%; aspect-ratio: 4/3; object-fit: contain; background: #fff; border-radius: 8px; }
+.set-kart b { font-size: 14px; }
+.set-kart span { color: #b9c4e0; font-size: 12px; }
+.set-kart button { margin-top: auto; min-height: 36px; border: 0; border-radius: 9px; background: #cfe0ff; color: #141a2e; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+.magaza-not { margin: 10px 0 0; color: #8f9bbb; font-size: 12px; }
+.envanter { position: fixed; z-index: 5; right: max(12px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 64px); width: min(260px, 46vw); padding: 10px 12px; border-radius: 14px; background: #141a2ed9; color: #eef3ff; font: 13px system-ui, sans-serif; pointer-events: auto; display: flex; flex-direction: column; gap: 6px; }
+.envanter[hidden] { display: none; }
+.env-baslik { display: flex; flex-direction: column; }
+.env-baslik span, .env-alt { color: #b9c4e0; font-size: 12px; }
+.env-cubuk { height: 5px; border-radius: 3px; background: #ffffff22; overflow: hidden; }
+.env-cubuk i { display: block; height: 100%; background: #ffe27a; }
+.env-liste { display: flex; flex-direction: column; gap: 3px; max-height: 34vh; overflow: auto; }
+.env-satir { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-radius: 6px; }
+.env-satir .renk { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #fff5; flex: none; }
+.env-satir span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.env-satir em { font-style: normal; color: #b9c4e0; }
+.env-satir.sirada { background: #ffe27a2e; }
+.env-satir.bitti { opacity: 0.4; }
+.env-dugmeler { display: flex; gap: 6px; }
+.env-dugmeler button { flex: 1; min-height: 38px; border: 0; border-radius: 9px; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+.env-tak { background: #ffe27a; color: #141a2e; }
+.env-git { background: #ffffff22; color: #eef3ff; }
+.yapim-bildirim { position: fixed; z-index: 7; left: 50%; top: 30%; transform: translate(-50%, -8px); padding: 10px 16px; border-radius: 12px; background: #141a2ee6; color: #ffe27a; font: 600 16px system-ui, sans-serif; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
+.yapim-bildirim.gorunur { opacity: 1; transform: translate(-50%, 0); }
+body.dokunmatik-cihaz .envanter { top: auto; bottom: calc(max(40px, env(safe-area-inset-bottom)) + 160px); width: min(230px, 52vw); }
+body.dokunmatik-cihaz .env-liste { max-height: 22vh; }

@@ -1,6 +1,7 @@
 // Canlı dünya kanalı: kim çevrimiçi (presence) ve konumlar (broadcast, saniyede ~10).
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { sb, type Oyuncu } from './supabase';
+import type { BuildState } from '../lego/sets';
 
 export interface Konum { id: string; x: number; y: number; z: number; yaw: number; uc?: boolean }
 export interface Kisi { id: string; ad: string; renk: string }
@@ -12,6 +13,9 @@ export class DunyaKanali {
   onKonum: (k: Konum) => void = () => {};
   onKatildi: (k: Kisi) => void = () => {};
   onAyrildi: (id: string) => void = () => {};
+  /** LEGO yapımı: hangi set, kaç parça takıldı */
+  onYapim: (s: BuildState) => void = () => {};
+  private yapim: BuildState | null = null;
 
   constructor(private ben: Oyuncu) {
     this.ch = sb.channel('dunya', { config: { private: true, presence: { key: ben.id }, broadcast: { self: false } } });
@@ -20,8 +24,13 @@ export class DunyaKanali {
         const k = payload as Konum;
         if (k && k.id !== ben.id && [k.x, k.y, k.z, k.yaw].every(Number.isFinite)) this.onKonum(k);
       })
+      .on('broadcast', { event: 'yapim' }, ({ payload }) => {
+        const s = payload as BuildState;
+        if (s && s.id !== ben.id && typeof s.num === 'string' && Number.isFinite(s.placed)) this.onYapim(s);
+      })
       .on('presence', { event: 'join' }, ({ newPresences }) => {
         for (const p of newPresences as unknown as Kisi[]) if (p.id !== ben.id) this.onKatildi(p);
+        if (this.yapim) this.yapimGonder(this.yapim); // yeni gelen bizim yapımı da görsün
       })
       .on('presence', { event: 'leave' }, ({ leftPresences }) => {
         for (const p of leftPresences as unknown as Kisi[]) if (p.id !== ben.id) this.onAyrildi(p.id);
@@ -30,6 +39,7 @@ export class DunyaKanali {
         if (status === 'SUBSCRIBED') {
           this.ch.track({ id: ben.id, ad: ben.ad, renk: ben.renk });
           this.lastSent = 0; // yeni katılan bizi hemen görsün
+          if (this.yapim) this.yapimGonder(this.yapim);
         }
       });
   }
@@ -43,5 +53,10 @@ export class DunyaKanali {
     this.last = { x, y, z, yaw };
     const r = (v: number) => Math.round(v * 100) / 100;
     this.ch.send({ type: 'broadcast', event: 'konum', payload: { id: this.ben.id, x: r(x), y: r(y), z: r(z), yaw: r(yaw), uc } });
+  }
+
+  yapimGonder(s: BuildState) {
+    this.yapim = s;
+    this.ch.send({ type: 'broadcast', event: 'yapim', payload: s });
   }
 }

@@ -13,7 +13,7 @@ describe('vitrin', () => {
     return { x0: p.x + b[0] * LDU, x1: p.x + b[3] * LDU, z0: p.z + b[2] * LDU, z1: p.z + b[5] * LDU };
   };
   it('her parçayı kış renklerinin hepsinde gösterir', () => {
-    expect(list.length).toBe(Object.keys(parts).length * WINTER_COLORS.length);
+    expect(list.length).toBe(Object.keys(parts).filter((k) => parts[k].basic).length * WINTER_COLORS.length);
   });
   it('parçalar üst üste binmez ve yapım alanının içinde, kapı yolunu kapatmaz', () => {
     const rs = list.map(rect);

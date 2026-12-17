@@ -28,3 +28,18 @@ export function placementBox(box: number[], ldu: number, p: { x: number; y: numb
   const h = (box[4] - box[1]) * ldu;
   return [p.x + x0 * ldu, p.y, p.z + z0 * ldu, p.x + x1 * ldu, p.y + h, p.z + z1 * ldu];
 }
+
+/** Set parçası: LDU kutusunun 8 köşesi m (3x3 + öteleme, LDU) ile döner, ölçeklenir, setin yerine taşınır */
+export function matrixBox(box: number[], m: number[], ldu: number, o: { x: number; y: number; z: number }): Box {
+  const b: Box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < 8; i++) {
+    const x = i & 1 ? box[3] : box[0], y = i & 2 ? box[4] : box[1], z = i & 4 ? box[5] : box[2];
+    const w = [
+      (m[0] * x + m[1] * y + m[2] * z + m[9]) * ldu + o.x,
+      (m[3] * x + m[4] * y + m[5] * z + m[10]) * ldu + o.y,
+      (m[6] * x + m[7] * y + m[8] * z + m[11]) * ldu + o.z,
+    ];
+    for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], w[k]); b[k + 3] = Math.max(b[k + 3], w[k]); }
+  }
+  return b;
+}

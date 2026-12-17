@@ -7,7 +7,7 @@ import type { PartInfo, Placement } from './legoView';
 export const WINTER_COLORS = [15, 4, 288, 71, 322, 19];
 
 export function showcase(parts: Record<string, PartInfo>): Placement[] {
-  const ids = Object.keys(parts).sort((a, b) => {
+  const ids = Object.keys(parts).filter((id) => parts[id].basic).sort((a, b) => {
     const wa = parts[a].box[3] - parts[a].box[0], wb = parts[b].box[3] - parts[b].box[0];
     return wa - wb || a.localeCompare(b);
   });
