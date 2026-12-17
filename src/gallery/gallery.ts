@@ -12,10 +12,10 @@ const root = document.getElementById('galeri')!;
 root.innerHTML = '<p class="bilgi">Yükleniyor…</p>';
 
 const [atlas, approvals, region, img] = await Promise.all([
-  fetch(BASE + 'textures/atlas.json').then((r) => r.json() as Promise<AtlasJson>),
-  fetch(BASE + 'textures/approvals.json').then((r) => r.json() as Promise<Record<string, Approval>>),
-  fetch(BASE + 'world/region.json').then((r) => r.json() as Promise<{ palette: string[] }>),
-  new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = BASE + 'textures/atlas.png'; }),
+  fetch(BASE + 'textures/atlas.json' + '?v=' + __VERI__).then((r) => r.json() as Promise<AtlasJson>),
+  fetch(BASE + 'textures/approvals.json' + '?v=' + __VERI__).then((r) => r.json() as Promise<Record<string, Approval>>),
+  fetch(BASE + 'world/region.json' + '?v=' + __VERI__).then((r) => r.json() as Promise<{ palette: string[] }>),
+  new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = BASE + 'textures/atlas.png?v=' + __VERI__; }),
 ]);
 
 // hangi doku hangi bloklarda kullanılıyor

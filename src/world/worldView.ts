@@ -5,7 +5,7 @@ import { loadChunk, type ChunkData } from './chunk';
 import type { AtlasJson, PackedPart } from './mesher';
 import type { WorkerIn, WorkerOut } from './mesher.worker';
 import { collisionBoxes, type Box } from '../player/collision';
-import { applyEdits } from './edits';
+import { applyEdits, SPAWN_OVERRIDE } from './edits';
 
 interface Region { origin: [number, number, number]; size: [number, number, number]; chunk: number; palette: string[]; spawn: [number, number, number]; spawnYaw?: number }
 
@@ -30,8 +30,8 @@ export class WorldView {
 
   async load(): Promise<void> {
     const [region, atlas] = await Promise.all([
-      fetch(this.baseUrl + 'world/region.json').then((r) => r.json() as Promise<Region>),
-      fetch(this.baseUrl + 'textures/atlas.json').then((r) => r.json() as Promise<AtlasJson>),
+      fetch(this.baseUrl + 'world/region.json?v=' + __VERI__).then((r) => r.json() as Promise<Region>),
+      fetch(this.baseUrl + 'textures/atlas.json?v=' + __VERI__).then((r) => r.json() as Promise<AtlasJson>),
     ]);
     this.region = region;
     this.defs = region.palette.map(resolveBlock);
@@ -39,8 +39,12 @@ export class WorldView {
     this.bounds.set(new THREE.Vector3(ox, oy, oz), new THREE.Vector3(ox + sx, oy + sy, oz + sz));
     this.spawn.set(region.spawn[0] + 0.5, region.spawn[1], region.spawn[2] + 0.5);
     this.spawnYaw = region.spawnYaw ?? 0;
+    if (SPAWN_OVERRIDE) {
+      this.spawn.set(SPAWN_OVERRIDE.x + 0.5, SPAWN_OVERRIDE.y, SPAWN_OVERRIDE.z + 0.5);
+      if (SPAWN_OVERRIDE.yaw !== undefined) this.spawnYaw = SPAWN_OVERRIDE.yaw;
+    }
 
-    this.atlasTex = await new THREE.TextureLoader().loadAsync(this.baseUrl + 'textures/atlas.png');
+    this.atlasTex = await new THREE.TextureLoader().loadAsync(this.baseUrl + 'textures/atlas.png?v=' + __VERI__);
     const t = this.atlasTex;
     t.flipY = false;
     t.magFilter = THREE.NearestFilter;
@@ -60,7 +64,7 @@ export class WorldView {
     await Promise.all(Array.from({ length: 12 }, async () => {
       while (next < order.length) {
         const [cx, cz] = order[next++];
-        const c = await loadChunk(`${this.baseUrl}world/chunks/c_${cx}_${cz}.bin.gz`, cx, cz, sy);
+        const c = await loadChunk(`${this.baseUrl}world/chunks/c_${cx}_${cz}.bin.gz?v=${__VERI__}`, cx, cz, sy);
         this.chunks.set(`${cx},${cz}`, c);
         this.onProgress?.(++loaded, order.length * 2);
       }

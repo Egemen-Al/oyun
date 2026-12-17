@@ -10,6 +10,10 @@ export class InputManager {
   private joy = { id: -1, x0: 0, y0: 0, dx: 0, dy: 0 };
   private look = { id: -1, x: 0, y: 0 };
   private jumpTouch = false;
+  private downTouch = false;
+  /** main her karede oyuncunun uçup uçmadığını yazar (Shift uçarken alçalır) */
+  flying = false;
+  private downBtn?: HTMLButtonElement;
   readonly touch: boolean;
   private stick?: HTMLDivElement;
   private knob?: HTMLDivElement;
@@ -35,13 +39,16 @@ export class InputManager {
   private setupTouch() {
     const ui = document.createElement('div');
     ui.className = 'dokunmatik';
-    ui.innerHTML = '<div class="cubuk"><div class="topuz"></div></div><button class="zipla" aria-label="Zıpla">⤒</button>';
+    ui.innerHTML = '<div class="cubuk"><div class="topuz"></div></div><button class="zipla" aria-label="Zıpla (iki kez: uç)">⤒</button><button class="alcal" aria-label="Alçal" hidden>⤓</button>';
     document.body.appendChild(ui);
     this.stick = ui.querySelector('.cubuk')!;
     this.knob = ui.querySelector('.topuz')!;
     const jump = ui.querySelector<HTMLButtonElement>('.zipla')!;
     jump.addEventListener('touchstart', (e) => { e.preventDefault(); this.jumpTouch = true; }, { passive: false });
     jump.addEventListener('touchend', () => { this.jumpTouch = false; });
+    this.downBtn = ui.querySelector<HTMLButtonElement>('.alcal')!;
+    this.downBtn.addEventListener('touchstart', (e) => { e.preventDefault(); this.downTouch = true; }, { passive: false });
+    this.downBtn.addEventListener('touchend', () => { this.downTouch = false; });
 
     const c = this.canvas;
     // Android: ilk dokunuşta tam ekran (adres çubuğu gizlenir). iPhone Safari desteklemez → ana ekrana ekleme ipucu.
@@ -87,7 +94,11 @@ export class InputManager {
   read(): PlayerInput {
     let mx = 0, mz = 0, sprint = false;
     const k = this.keys;
-    if (k.has('ShiftLeft') || k.has('ShiftRight') || k.has('ControlLeft')) sprint = true;
+    const shift = k.has('ShiftLeft') || k.has('ShiftRight'), ctrl = k.has('ControlLeft') || k.has('ControlRight');
+    // yerde: Shift ya da Ctrl koşar. Uçarken: Shift alçalır, Ctrl hızlanır (Minecraft gibi)
+    if (ctrl || (shift && !this.flying)) sprint = true;
+    const down = (this.flying && shift) || this.downTouch;
+    if (this.downBtn) { this.downBtn.hidden = !this.flying; if (!this.flying) this.downTouch = false; }
     if (k.has('KeyW') || k.has('ArrowUp')) mz -= 1;
     if (k.has('KeyS') || k.has('ArrowDown')) mz += 1;
     if (k.has('KeyA') || k.has('ArrowLeft')) mx -= 1;
@@ -103,6 +114,6 @@ export class InputManager {
       const R = 50, len = Math.hypot(this.joy.dx, this.joy.dy), f = len > R ? R / len : 1;
       this.knob.style.transform = `translate(${this.joy.dx * f}px, ${this.joy.dy * f}px)`;
     }
-    return { moveX: mx, moveZ: mz, jump: k.has('Space') || this.jumpTouch, sprint, yaw: this.yaw, pitch: this.pitch };
+    return { moveX: mx, moveZ: mz, jump: k.has('Space') || this.jumpTouch, down, sprint, yaw: this.yaw, pitch: this.pitch };
   }
 }

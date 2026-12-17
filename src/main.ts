@@ -101,6 +101,11 @@ world.load().then(() => {
   cross.innerHTML = '<svg viewBox="0 0 26 26" width="26" height="26"><g stroke="#111" stroke-width="3" stroke-linecap="round"><path d="M13 3v6M13 17v6M3 13h6M17 13h6"/></g></svg>';
   document.body.appendChild(cross);
   const inp = input;
+  const coord = document.createElement('div');
+  coord.className = 'koordinat';
+  document.body.appendChild(coord);
+  const YON = ['Kuzey', 'Kuzeybatı', 'Batı', 'Güneybatı', 'Güney', 'Güneydoğu', 'Doğu', 'Kuzeydoğu'];
+  let coordT = 0;
   const player = new PlayerController({ boxesAt: world.boxesAt, spawn: world.spawn, minY: world.bounds.min.y - 5 });
   Object.assign(window, { world, player, input, sky, snow, renderer, profileFor, applyProfile });
   if (new URLSearchParams(location.search).has('olcum')) {
@@ -124,7 +129,14 @@ world.load().then(() => {
     const ms = now - last;
     last = now;
     const dt = ms / 1000;
+    inp.flying = player.flying;
     player.update(dt, inp.read());
+    coordT += dt;
+    if (coordT > 0.15) {
+      coordT = 0;
+      const p = player.position, a = ((player.yaw % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      coord.textContent = `X ${Math.floor(p.x)}  Y ${Math.floor(p.y)}  Z ${Math.floor(p.z)}  ${YON[Math.round(a / (Math.PI / 4)) % 8]}${player.flying ? '  · uçuyor' : ''}`;
+    }
     // koşarken FOV hafifçe açılır
     const want = baseFov + (player.sprinting ? 8 : 0);
     if (Math.abs(camera.fov - want) > 0.05) { camera.fov += (want - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }

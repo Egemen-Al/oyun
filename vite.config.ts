@@ -1,8 +1,16 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { readFileSync, existsSync } from 'node:fs';
+
+// Veri dosyaları değişince adresleri değişsin (GitHub Pages 10 dk önbellek tutar)
+const h = createHash('sha1');
+for (const f of ['public/world/region.json', 'public/textures/atlas.json', 'public/textures/approvals.json']) if (existsSync(f)) h.update(readFileSync(f));
+const VERI = h.digest('hex').slice(0, 10);
 
 export default defineConfig({
   base: './',
+  define: { __VERI__: JSON.stringify(VERI) },
   build: {
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
