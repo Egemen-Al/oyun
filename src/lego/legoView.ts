@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { decodePart, LDU, type PartData } from './partData';
+import { CellBoxes, placementBox } from './collide';
 
 export interface LegoColor { name: string; hex: string; alpha?: number; finish: string }
 export interface PartInfo { name: string; tris: number; trisLo: number; box: number[] }
@@ -15,6 +16,8 @@ async function gunzip(buf: ArrayBuffer): Promise<ArrayBuffer> {
 
 export class LegoView {
   readonly group = new THREE.Group();
+  /** oyuncunun içinden geçemediği parça kutuları */
+  readonly cells = new CellBoxes();
   parts: Record<string, PartInfo> = {};
   colors: Record<string, LegoColor> = {};
   private geos = new Map<string, Promise<THREE.BufferGeometry>>();
@@ -96,6 +99,8 @@ export class LegoView {
   /** Verilen yerleşimleri (blok koordinatı, parçanın altı y'de) çizer; öncekileri siler */
   async build(list: Placement[]) {
     this.placements = list;
+    this.cells.clear();
+    for (const p of list) if (this.parts[p.part]) this.cells.add(placementBox(this.parts[p.part].box, LDU, p));
     const byKey = new Map<string, Placement[]>();
     for (const p of list) {
       if (!this.parts[p.part]) continue;

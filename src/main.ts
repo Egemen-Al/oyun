@@ -11,6 +11,7 @@ import { runBench } from './bench';
 import { Beams } from './env/beams';
 import { LegoView } from './lego/legoView';
 import { showcase } from './lego/showcase';
+import { Portals } from './ui/portals';
 import { BUILD_AREA } from './world/edits';
 import { Chat } from './ui/chat';
 import { girisYap } from './ui/login';
@@ -149,7 +150,17 @@ world.load().then(async () => {
   document.body.appendChild(coord);
   const YON = ['Kuzey', 'Kuzeybatı', 'Batı', 'Güneybatı', 'Güney', 'Güneydoğu', 'Doğu', 'Kuzeydoğu'];
   let coordT = 0;
-  const player = new PlayerController({ boxesAt: world.boxesAt, spawn: world.spawn, minY: world.bounds.min.y - 5 });
+  const boxesAt = (x: number, y: number, z: number) => {
+    const a = world.boxesAt(x, y, z);
+    const b = lego ? lego.cells.at(x, y, z) : [];
+    return b.length ? a.concat(b) : a;
+  };
+  const player = new PlayerController({ boxesAt, spawn: world.spawn, minY: world.bounds.min.y - 5 });
+  const portals = new Portals(scene, camera, canvas, (p) => {
+    player.teleport({ x: p.to.x, y: p.to.y, z: p.to.z });
+    chatIn.yaw = p.to.yaw;
+    chatIn.pitch = 0;
+  });
   Object.assign(window, { world, player, input, sky, snow, renderer, profileFor, applyProfile, scene, camera, getLego: () => lego });
   if (OLCUM) {
     const out = document.createElement('pre');
@@ -190,6 +201,7 @@ world.load().then(async () => {
     snow.update(dt, camera);
     beams.update(dt);
     lego?.update();
+    portals.update(performance.now() / 1000);
     remote.update(dt, now);
     kanal?.konumGonder(now, player.position.x, player.position.y, player.position.z, player.yaw, player.flying);
     world.update(camera);

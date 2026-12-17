@@ -84,6 +84,13 @@ export class PlayerController {
     if (this.position.y < this.opts.minY) this.respawn();
   }
 
+  teleport(to: Vec3) {
+    this.position = { ...to };
+    this.velocityY = 0;
+    this.vx = this.vz = 0;
+    this.sprinting = false;
+  }
+
   respawn() {
     this.position = { ...this.spawn };
     this.velocityY = 0;
