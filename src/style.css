@@ -172,3 +172,11 @@ body.dokunmatik-cihaz .magaza-panel { top: calc(max(12px, env(safe-area-inset-to
 .env-baslik, .env-ipucu, .env-alt { flex-shrink: 0; }
 .env-izgara { min-height: 60px; flex: 0 1 auto; }
 @media (max-height: 520px) { .env-sekme { width: 38px; height: 38px; padding: 4px; } .env-sekme.acik { height: 42px; } .env-ipucu { display: none; } .env-pano { gap: 5px; padding: 6px 10px 8px; } }
+/* setlerim: iptal, sil, taşı */
+.setlerim { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 10px; border-radius: 12px; background: #ffffff10; }
+.setlerim-satir { display: flex; align-items: center; gap: 6px; }
+.setlerim-satir span { flex: 1; font-size: 13px; }
+.setlerim-satir button { padding: 6px 12px; border: 0; border-radius: 9px; background: #ffe27a; color: #1a1d2a; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+.setlerim-satir button.tehlike { background: #ff9b8a; }
+.yapim-cevir { position: fixed; z-index: 6; right: max(12px, env(safe-area-inset-right)); top: calc(50% + 84px); min-width: 84px; min-height: 48px; border: 0; border-radius: 14px; background: #ffe27a; color: #1a1d2a; font: 700 16px system-ui, sans-serif; pointer-events: auto; }
+.yapim-cevir[hidden] { display: none; }

@@ -29,6 +29,7 @@ export class ShopUI {
   private toast = el('div', 'yapim-bildirim');
   private hintEl = el('div', 'yapim-ipucu');
   private takBtn = el('button', 'yapim-tak', 'Tak');
+  private cevirBtn = el('button', 'yapim-cevir', '⟳ Çevir');
   private invPanel = el('div', 'parca-envanter');
   private invOpen = false;
   private open = false;
@@ -44,6 +45,10 @@ export class ShopUI {
     this.takBtn.hidden = true;
     this.invPanel.hidden = true;
     this.takBtn.addEventListener('click', () => this.place());
+    this.cevirBtn.hidden = true;
+    this.cevirBtn.addEventListener('click', () => void this.hand.rotateMove());
+    document.body.append(this.cevirBtn);
+    hand.onMoved = () => this.flash('Set taşındı');
     document.body.append(this.btn, this.panel, this.bar, this.toast, this.hintEl, this.takBtn, this.invPanel);
     window.addEventListener('keydown', (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -52,7 +57,8 @@ export class ShopUI {
       else if (e.code === 'Escape' && this.open) this.toggle(false);
       else if (e.code === 'KeyE' && !e.repeat && !this.open && !document.body.classList.contains('yapi-modu')) { e.preventDefault(); this.toggleInv(); }
       else if (e.code === 'Escape' && this.invOpen) this.toggleInv(false);
-      else if (e.code === 'KeyR' && !e.repeat && !this.open) this.hand.rot = (this.hand.rot + 1) % 4;
+      else if (e.code === 'KeyR' && !e.repeat && !this.open) { if (this.hand.moving) void this.hand.rotateMove(); else this.hand.rot = (this.hand.rot + 1) % 4; }
+      else if (e.code === 'Escape' && this.hand.moving) { this.hand.moving = null; this.flash('Taşıma iptal'); }
       else if (/^Digit[1-9]$/.test(e.code) && !this.open && !document.body.classList.contains('yapi-modu')) this.select(+e.code.slice(5) - 1);
     });
     hooks.canvas.addEventListener('click', () => { if (hooks.locked()) this.place(); });
@@ -75,6 +81,8 @@ export class ShopUI {
     this.hintEl.textContent = h.hint;
     this.hintEl.hidden = !h.hint || this.open;
     this.takBtn.hidden = !(this.hooks.touch && h.canPlace);
+    this.takBtn.textContent = h.moving ? 'Buraya taşı' : 'Tak';
+    this.cevirBtn.hidden = !(this.hooks.touch && h.moving);
   }
 
   toggleInv(force?: boolean) {
@@ -134,6 +142,7 @@ export class ShopUI {
   private place() {
     if (document.body.classList.contains('yapi-modu')) return;
     if (this.hand.click()) return;
+    if (this.hand.moving) return;
     if (this.hand.selected && this.bm.mySet() && !this.bm.mine()?.doneAt && this.hand.hit) this.flash('Sarı yere bak, yeşile dönünce tıkla');
   }
 
@@ -147,6 +156,36 @@ export class ShopUI {
     close.onclick = () => this.toggle(false);
     head.append(close);
     p.append(head);
+    const builds = this.bm.myBuilds();
+    if (builds.length) {
+      const box = el('div', 'setlerim');
+      box.append(el('b', '', 'Setlerim'));
+      for (const b of builds) {
+        const name = this.bm.shop.find((x) => x.num === b.num)?.name ?? b.num;
+        const row = el('div', 'setlerim-satir');
+        row.append(el('span', '', b.done ? `${name} · bitti` : `${name} · ${b.placed}/${b.parts} parça`));
+        if (b.origin) {
+          const mv = el('button', '', 'Taşı');
+          mv.onclick = async () => {
+            this.hand.moving = { key: b.key, num: b.num, r: b.origin!.r, box: await this.bm.bounds(b.num, b.origin!.r) };
+            this.toggle(false);
+            this.flash('Yeni yere bak ve tıkla · R çevirir');
+          };
+          row.append(mv);
+        }
+        const del = el('button', 'tehlike', b.done ? 'Sil' : 'İptal et');
+        del.onclick = async () => {
+          if (!confirm(b.done ? `${name} silinsin mi? Parçaları dünyadan kalkar.` : `${name} yarıda bırakılsın mı? Takılan parçalar kalkar.`)) return;
+          await this.bm.remove(b.key);
+          if (b.key === 'now') { this.hand.selected = null; this.lastBag = -2; this.renderBar(); }
+          this.renderShop();
+          this.flash(b.done ? 'Set silindi' : 'Set iptal edildi');
+        };
+        row.append(del);
+        box.append(row);
+      }
+      p.append(box);
+    }
     const grid = el('div', 'magaza-liste');
     const mine = this.bm.mine();
     for (const s of this.bm.shop) {

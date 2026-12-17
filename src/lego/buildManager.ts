@@ -29,11 +29,11 @@ export class BuildManager {
     this.shop = await fetch(this.base + 'lego/sets.json?v=' + __VERI__).then((r) => r.json());
     try {
       const s = JSON.parse(localStorage.getItem(KEY + this.me) ?? 'null') as BuildState | null;
-      if (s && Array.isArray(s.takilan) && this.shop.some((x) => x.num === s.num)) { this.states.set(this.me, { ...s, id: this.me }); this.send(this.mine()!); }
+      if (s && Array.isArray(s.takilan) && (s.num === '' || this.shop.some((x) => x.num === s.num))) { this.states.set(this.me, { ...s, id: this.me }); this.send(this.mine()!); }
     } catch { /* bozuk kayıt: yok say */ }
     // bulut kaydı: öteki oyuncunun yapımı çevrimdışıyken de görünür; benimki hangisi daha yeniyse
     for (const r of (await this.store?.loadAll().catch(() => [])) ?? []) {
-      if (!this.shop.some((x) => x.num === r.num)) continue;
+      if (r.num !== '' && !this.shop.some((x) => x.num === r.num)) continue;
       const cur = this.states.get(r.id);
       if (r.id === this.me && cur && (cur.takilan.length > r.takilan.length || (cur.bitenler?.length ?? 0) > (r.bitenler?.length ?? 0))) continue;
       this.states.set(r.id, r);
@@ -96,6 +96,54 @@ export class BuildManager {
     return true;
   }
 
+  /** Benim kurduklarım: önce yarım kalan (varsa), sonra bitenler. key: 'now' ya da bitenler sırası */
+  myBuilds(): { key: 'now' | number; num: string; origin: Origin | null; done: boolean; parts: number; placed: number }[] {
+    const s = this.mine();
+    if (!s) return [];
+    const out: { key: 'now' | number; num: string; origin: Origin | null; done: boolean; parts: number; placed: number }[] = [];
+    const total = (n: string) => this.shop.find((x) => x.num === n)?.parts ?? 0;
+    if (s.num) out.push({ key: 'now', num: s.num, origin: s.origin, done: !!s.doneAt, parts: total(s.num), placed: s.takilan.length });
+    (s.bitenler ?? []).forEach((b, i) => out.push({ key: i, num: b.num, origin: b.origin, done: true, parts: total(b.num), placed: total(b.num) }));
+    return out;
+  }
+
+  /** Yarım kalan seti iptal et ya da bir seti sil (parçalar kaldırılır) */
+  async remove(key: 'now' | number) {
+    const s = this.mine();
+    if (!s) return;
+    const next: BuildState = key === 'now'
+      ? { id: this.me, num: '', takilan: [], origin: null, doneAt: 0, bitenler: s.bitenler ?? [] }
+      : { ...s, bitenler: (s.bitenler ?? []).filter((_, i) => i !== key) };
+    this.states.set(this.me, next);
+    this.save(next);
+    await this.rebuild();
+  }
+
+  /** Setin kökü (0,0,0) iken bütün parçalarının kapladığı kutu, r dönüşüyle */
+  async bounds(num: string, r: number): Promise<number[] | null> {
+    const set = await this.load(num);
+    const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    set.items.forEach((it, i) => {
+      const pb = this.lv.parts[it[0]]?.box;
+      if (!pb) return;
+      const q = itemBox(pb, set, i, { x: 0, y: 0, z: 0, r }, LDU);
+      for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], q[k]); b[k + 3] = Math.max(b[k + 3], q[k + 3]); }
+    });
+    return b[0] === Infinity ? null : b;
+  }
+
+  /** Seti yeni yerine taşı */
+  async moveTo(key: 'now' | number, o: Origin) {
+    const s = this.mine();
+    if (!s) return;
+    const next: BuildState = key === 'now'
+      ? { ...s, origin: o }
+      : { ...s, bitenler: (s.bitenler ?? []).map((b, i) => (i === key ? { ...b, origin: o } : b)) };
+    this.states.set(this.me, next);
+    this.save(next);
+    await this.rebuild();
+  }
+
   /** Öteki oyuncudan gelen durum */
   receive(s: BuildState) {
     if (!Array.isArray(s.takilan)) return; // eski sürüm
@@ -113,11 +161,12 @@ export class BuildManager {
 
   private async rebuild() {
     const all = [...this.states.values()];
-    await Promise.all(all.flatMap((s) => [s.num, ...(s.bitenler ?? []).map((b) => b.num)]).map((n) => this.load(n)));
+    await Promise.all(all.flatMap((s) => [s.num, ...(s.bitenler ?? []).map((b) => b.num)]).filter((n) => n && this.shop.some((x) => x.num === n)).map((n) => this.load(n)));
     const list = [...this.baseList];
     for (const s of all) {
-      for (const b of s.bitenler ?? []) { const set = this.loaded.get(b.num)!; list.push(...solidPlacements(set, set.items.keys(), b.origin)); }
-      if (s.origin) list.push(...solidPlacements(this.loaded.get(s.num)!, s.takilan, s.origin));
+      for (const b of s.bitenler ?? []) { const set = this.loaded.get(b.num); if (set) list.push(...solidPlacements(set, set.items.keys(), b.origin)); }
+      const cur = this.loaded.get(s.num);
+      if (s.origin && cur) list.push(...solidPlacements(cur, s.takilan, s.origin));
     }
     this.onChange();
     await this.lv.build(list);
