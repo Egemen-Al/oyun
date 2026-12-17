@@ -21,7 +21,7 @@ self.onmessage = (ev: MessageEvent<WorkerIn>) => {
   const mesh = meshChunk(m.chunk, { px: m.px, nx: m.nx, pz: m.pz, nz: m.nz }, palette, atlas);
   const transfer: Transferable[] = [];
   for (const part of [mesh.opaque, mesh.cutout, mesh.transparent]) {
-    transfer.push(part.positions.buffer, part.normals.buffer, part.uvs.buffer, part.colors.buffer, part.indices.buffer);
+    transfer.push(part.positions.buffer, part.normals.buffer, part.uvs.buffer, part.colors.buffer, part.glow.buffer, part.indices.buffer);
   }
   (self as unknown as Worker).postMessage({ type: 'mesh', key: m.key, mesh } satisfies WorkerOut, transfer);
 };

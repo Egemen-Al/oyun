@@ -4,7 +4,7 @@ import type { BlockDef } from './blocks';
 import { ChunkData, blockAt } from './chunk';
 
 export interface AtlasJson { tile: number; pad: number; cols: number; width: number; height: number; tiles: Record<string, number[]> }
-export interface MeshPart { positions: Float32Array; normals: Float32Array; uvs: Float32Array; colors: Float32Array; indices: Uint32Array }
+export interface MeshPart { positions: Float32Array; normals: Float32Array; uvs: Float32Array; colors: Float32Array; glow: Float32Array; indices: Uint32Array }
 export interface ChunkMesh { opaque: MeshPart; cutout: MeshPart; transparent: MeshPart }
 export type Neighbors = { px?: ChunkData; nx?: ChunkData; pz?: ChunkData; nz?: ChunkData };
 
@@ -12,20 +12,21 @@ type Box = [number, number, number, number, number, number];
 const AO_CURVE = [0.5, 0.68, 0.84, 1];
 
 class Builder {
-  p: number[] = []; n: number[] = []; uv: number[] = []; c: number[] = []; i: number[] = [];
-  quad(v: number[][], normal: number[], uvs: number[][], ao: number[] = [1, 1, 1, 1]) {
+  p: number[] = []; n: number[] = []; uv: number[] = []; c: number[] = []; g: number[] = []; i: number[] = [];
+  quad(v: number[][], normal: number[], uvs: number[][], ao: number[] = [1, 1, 1, 1], glow = 0) {
     const base = this.p.length / 3;
     for (let k = 0; k < 4; k++) {
       this.p.push(v[k][0], v[k][1], v[k][2]);
       this.n.push(normal[0], normal[1], normal[2]);
       this.uv.push(uvs[k][0], uvs[k][1]);
       this.c.push(ao[k], ao[k], ao[k]);
+      this.g.push(glow);
     }
     if (ao[0] + ao[2] < ao[1] + ao[3]) this.i.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
     else this.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
   build(): MeshPart {
-    return { positions: new Float32Array(this.p), normals: new Float32Array(this.n), uvs: new Float32Array(this.uv), colors: new Float32Array(this.c), indices: new Uint32Array(this.i) };
+    return { positions: new Float32Array(this.p), normals: new Float32Array(this.n), uvs: new Float32Array(this.uv), colors: new Float32Array(this.c), glow: new Float32Array(this.g), indices: new Uint32Array(this.i) };
   }
 }
 
@@ -57,6 +58,34 @@ export function meshChunk(c: ChunkData, n: Neighbors, palette: BlockDef[], atlas
   const defAt = (x: number, y: number, z: number) => palette[idAt(x, y, z)] ?? AIR;
   const opaqueCube = (d: BlockDef) => d.shape === 'cube' && !d.transparent && !d.cutout;
   const occ = (x: number, y: number, z: number) => (opaqueCube(defAt(x, y, z)) ? 1 : 0);
+  // Blok ışığı (fener, meşale...): parçanın 8 blok çevresini de kapsayan alanda taşma (BFS)
+  const M = 8, W = 16 + 2 * M, H = c.height;
+  const light = new Uint8Array(W * W * H);
+  const li = (x: number, y: number, z: number) => (y * W + (z + M)) * W + (x + M);
+  const queue: number[] = [];
+  for (let y = 0; y < H; y++) for (let z = -M; z < 16 + M; z++) for (let x = -M; x < 16 + M; x++) {
+    const id = idAt(x, y, z);
+    if (!id) continue;
+    const L = palette[id]?.light ?? 0;
+    if (L > 0) { light[li(x, y, z)] = L; queue.push(x, y, z); }
+  }
+  for (let q = 0; q < queue.length; q += 3) {
+    const x = queue[q], y = queue[q + 1], z = queue[q + 2], L = light[li(x, y, z)];
+    if (L <= 1) continue;
+    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+      const nx = x + dx, ny = y + dy, nz = z + dz;
+      if (nx < -M || nx >= 16 + M || nz < -M || nz >= 16 + M || ny < 0 || ny >= H) continue;
+      const k = li(nx, ny, nz);
+      if (light[k] >= L - 1 || opaqueCube(defAt(nx, ny, nz))) continue;
+      light[k] = L - 1;
+      queue.push(nx, ny, nz);
+    }
+  }
+  const glowAt = (x: number, y: number, z: number) => {
+    if (y < 0 || y >= H || x < -M || x >= 16 + M || z < -M || z >= 16 + M) return 0;
+    return Math.pow(light[li(x, y, z)] / 15, 1.6);
+  };
+
   const tile = (name: string) => atlas.tiles[name] ?? atlas.tiles['eksik'] ?? [0, 0, 1, 1];
 
   const hides = (self: number, sd: BlockDef, x: number, y: number, z: number) => {
@@ -95,20 +124,21 @@ export function meshChunk(c: ChunkData, n: Neighbors, palette: BlockDef[], atlas
           return AO_CURVE[s1 && s2 ? 0 : 3 - (s1 + s2 + cr)];
         });
       }
-      b.quad(local.map((v) => [bx + v[0], by + v[1], bz + v[2]]), f.d, uvs, ao);
+      const glow = d.light > 0 ? 1 : glowAt(bx + dx, by + dy, bz + dz);
+      b.quad(local.map((v) => [bx + v[0], by + v[1], bz + v[2]]), f.d, uvs, ao, glow);
     }
   };
 
   const emitCross = (bx: number, by: number, bz: number, d: BlockDef) => {
-    const b = out.cutout, t = tile(d.tex.side);
+    const b = out.cutout, t = tile(d.tex.side), glow = d.light > 0 ? 1 : glowAt(bx, by, bz);
     const uv = [[t[0], t[3]], [t[2], t[3]], [t[2], t[1]], [t[0], t[1]]];
     const lo = 0.15, hi = 0.85;
     const planes = [[[lo, 0, lo], [hi, 0, hi], [hi, 1, hi], [lo, 1, lo]], [[lo, 0, hi], [hi, 0, lo], [hi, 1, lo], [lo, 1, hi]]];
     for (const pl of planes) {
       const v = pl.map((p) => [bx + p[0], by + p[1], bz + p[2]]);
       const nx = pl[1][2] - pl[0][2], nz = -(pl[1][0] - pl[0][0]);
-      b.quad(v, [nx * 0.7, 0, nz * 0.7], uv);
-      b.quad([v[1], v[0], v[3], v[2]], [-nx * 0.7, 0, -nz * 0.7], [uv[1], uv[0], uv[3], uv[2]]);
+      b.quad(v, [nx * 0.7, 0, nz * 0.7], uv, undefined, glow);
+      b.quad([v[1], v[0], v[3], v[2]], [-nx * 0.7, 0, -nz * 0.7], [uv[1], uv[0], uv[3], uv[2]], undefined, glow);
     }
   };
 

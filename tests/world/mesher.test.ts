@@ -3,7 +3,7 @@ import { resolveBlock } from '../../src/world/blocks';
 import { ChunkData, blockAt } from '../../src/world/chunk';
 import { meshChunk, AtlasJson } from '../../src/world/mesher';
 
-const PAL = ['minecraft:air', 'minecraft:stone', 'minecraft:glass', 'minecraft:poppy', 'minecraft:snow_layer|height=1', 'minecraft:spruce_leaves'];
+const PAL = ['minecraft:air', 'minecraft:stone', 'minecraft:glass', 'minecraft:poppy', 'minecraft:snow_layer|height=1', 'minecraft:spruce_leaves', 'minecraft:lantern'];
 const DEFS = PAL.map(resolveBlock);
 const ATLAS: AtlasJson = { tile: 16, pad: 2, cols: 1, width: 20, height: 20, tiles: new Proxy({}, { get: () => [0, 0, 1, 1], has: () => true }) as Record<string, number[]> };
 const H = 8;
@@ -67,5 +67,22 @@ describe('mesher', () => {
     let min = 1;
     for (let i = 0; i < m.opaque.colors.length; i += 3) min = Math.min(min, m.opaque.colors[i]);
     expect(min).toBeLessThan(1);
+  });
+
+  it('fener yanındaki zemin parlar, uzaktaki parlamaz', () => {
+    const cells: [number, number, number, number][] = [];
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) cells.push([x, 0, z, 1]);
+    cells.push([2, 1, 2, 6]);
+    const m = meshChunk(chunk(cells), {}, DEFS, ATLAS);
+    let near = 0, far = 0;
+    for (let i = 0; i < m.opaque.positions.length / 3; i++) {
+      const x = m.opaque.positions[i * 3], y = m.opaque.positions[i * 3 + 1], z = m.opaque.positions[i * 3 + 2];
+      if (y !== 1) continue;
+      const g = m.opaque.glow[i];
+      if (Math.hypot(x - 2.5, z - 2.5) < 1.5) near = Math.max(near, g);
+      if (x >= 14 && z >= 14) far = Math.max(far, g);
+    }
+    expect(near).toBeGreaterThan(0.5);
+    expect(far).toBe(0);
   });
 });

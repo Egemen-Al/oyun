@@ -84,12 +84,27 @@ export class WorldView {
     })));
   }
 
+  /** Gece parlaması: 0 gündüz, 1 gece (Sky.night ile paylaşılır). */
+  night = { value: 0 };
+
   makeMaterials(standard: boolean) {
     const Mat = standard ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
     const extra = standard ? { roughness: 0.92, metalness: 0 } : {};
-    const opaque = new Mat({ map: this.atlasTex, vertexColors: true, ...extra });
-    const cutout = new Mat({ map: this.atlasTex, vertexColors: true, alphaTest: 0.5, ...extra });
-    const transparent = new Mat({ map: this.atlasTex, vertexColors: true, transparent: true, depthWrite: false, ...extra });
+    const night = this.night;
+    const glow = <T extends THREE.Material>(m: T): T => {
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uNight = night;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vGlow;')
+          .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vGlow * vec3(1.0, 0.72, 0.42) * (0.25 + 0.95 * uNight);\n#include <opaque_fragment>');
+      };
+      m.customProgramCacheKey = () => 'glow';
+      return m;
+    };
+    const opaque = glow(new Mat({ map: this.atlasTex, vertexColors: true, ...extra }));
+    const cutout = glow(new Mat({ map: this.atlasTex, vertexColors: true, alphaTest: 0.5, ...extra }));
+    const transparent = glow(new Mat({ map: this.atlasTex, vertexColors: true, transparent: true, depthWrite: false, ...extra }));
     const old = this.materials;
     this.materials = { opaque, cutout, transparent };
     for (const obj of this.meshes.values()) obj.traverse((o) => {
@@ -111,6 +126,7 @@ export class WorldView {
       geo.setAttribute('normal', new THREE.BufferAttribute(part.normals, 3));
       geo.setAttribute('uv', new THREE.BufferAttribute(part.uvs, 2));
       geo.setAttribute('color', new THREE.BufferAttribute(part.colors, 3));
+      geo.setAttribute('glow', new THREE.BufferAttribute(part.glow, 1));
       geo.setIndex(new THREE.BufferAttribute(part.indices, 1));
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, this.materials[kind]);
