@@ -4,6 +4,7 @@ import { resolveBlock, type BlockDef } from './blocks';
 import { loadChunk, type ChunkData } from './chunk';
 import type { AtlasJson, MeshPart } from './mesher';
 import type { WorkerIn, WorkerOut } from './mesher.worker';
+import { collisionBoxes, type Box } from '../player/collision';
 
 interface Region { origin: [number, number, number]; size: [number, number, number]; chunk: number; palette: string[]; spawn: [number, number, number] }
 
@@ -142,6 +143,9 @@ export class WorldView {
     if (!c || ly < 0 || ly >= c.height) return this.defs[0];
     return this.defs[c.blocks[(ly * 16 + (lz & 15)) * 16 + (lx & 15)]] ?? this.defs[0];
   }
+
+  /** Oyuncu çarpışması için: blok koordinatındaki kutular. */
+  boxesAt = (x: number, y: number, z: number): Box[] => collisionBoxes(this.blockDefAt(x, y, z));
 
   isSolid(x: number, y: number, z: number): boolean {
     return this.blockDefAt(x, y, z).solid;

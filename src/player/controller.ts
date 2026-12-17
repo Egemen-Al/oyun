@@ -1,0 +1,51 @@
+// Oyuncu fiziği: yürüme 4.3 b/sn, zıplama 8.4, yerçekimi 28, kutu 0.6x1.8x0.6.
+import { moveAABB, type BoxesAt, type Vec3 } from './collision';
+
+export interface PlayerInput { moveX: number; moveZ: number; jump: boolean; yaw: number; pitch: number }
+
+export const SPEED = 4.3, JUMP = 8.4, GRAVITY = 28, EYE = 1.62;
+const SIZE = { x: 0.6, y: 1.8, z: 0.6 };
+
+export class PlayerController {
+  position: Vec3;
+  velocityY = 0;
+  onGround = false;
+  yaw = 0;
+  pitch = 0;
+  private spawn: Vec3;
+
+  constructor(private opts: { boxesAt: BoxesAt; spawn: Vec3; minY: number }) {
+    this.spawn = { ...opts.spawn };
+    this.position = { ...opts.spawn };
+  }
+
+  update(dt: number, input: PlayerInput) {
+    dt = Math.min(dt, 0.1);
+    this.yaw = input.yaw;
+    this.pitch = input.pitch;
+    let mx = input.moveX, mz = input.moveZ;
+    const len = Math.hypot(mx, mz);
+    if (len > 1) { mx /= len; mz /= len; }
+    // yaw = 0 iken ileri (moveZ = -1) -z yönü
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    const wx = (mx * c + mz * s) * SPEED, wz = (-mx * s + mz * c) * SPEED;
+
+    if (input.jump && this.onGround) this.velocityY = JUMP;
+    this.velocityY -= GRAVITY * dt;
+    if (this.velocityY < -60) this.velocityY = -60;
+
+    const r = moveAABB(this.position, SIZE, { x: wx * dt, y: this.velocityY * dt, z: wz * dt }, this.opts.boxesAt, this.onGround);
+    this.position = r.pos;
+    this.onGround = r.onGround;
+    if (r.onGround || r.hitHead) this.velocityY = r.onGround ? 0 : Math.min(0, this.velocityY);
+
+    if (this.position.y < this.opts.minY) this.respawn();
+  }
+
+  respawn() {
+    this.position = { ...this.spawn };
+    this.velocityY = 0;
+  }
+
+  eye(): Vec3 { return { x: this.position.x, y: this.position.y + EYE, z: this.position.z }; }
+}
