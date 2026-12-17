@@ -21,5 +21,5 @@ npm run build      # dist/
 - Köy haritası ve doku paketi Egemen'e aittir (Egemen'in kendi elle yaptığı dünya ve paket). İzinsiz kopyalanamaz.
 - Paketin kapsamadığı bloklar için dokular bu proje için yeniden çizilmiştir.
 - Mojang/Minecraft'a ait doku, model ya da ses dosyası içermez. Minecraft, Mojang AB'nin markasıdır; bu proje onlarla ilişkili değildir.
-- LEGO parça verileri (sonraki aşama) [LDraw](https://www.ldraw.org) kütüphanesinden alınacaktır, CC BY 4.0 lisanslıdır; atıf zorunludur.
+- LEGO parça verileri [LDraw](https://www.ldraw.org) parça kütüphanesinden (LDraw.org katkıcıları) dönüştürülmüştür, CC BY 4.0 lisanslıdır. Dönüştürücü: `tools/lego/convert.mjs`.
 - LEGO®, LEGO Grubu'nun markasıdır; bu proje LEGO Grubu ile ilişkili değildir ve onun tarafından desteklenmez. Resmi talimat kitapçıklarına sadece bağlantı verilir, kopyaları barındırılmaz.
