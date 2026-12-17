@@ -1,21 +1,28 @@
-// Mağazadaki resmi setler: torba torba, yapım sırasıyla parça takma.
+// Mağazadaki resmi setler: torba torba, parçayı ele alıp kendi takarak yapım.
 import type { Placement } from './legoView';
+import { matrixBox } from './collide';
+import type { Box } from '../player/collision';
 
 /** [parça, renk, adım, m00..m22, tx, ty, tz] — dönüş Y yukarı, öteleme LDU */
 export type SetItem = [string, number, number, ...number[]];
 export interface SetData { num: string; name: string; parts: number; bags: { n: number; from: number; to: number }[]; items: SetItem[] }
 export interface ShopSet { num: string; name: string; parts: number; bags: number; image: string | null }
-/** Bir oyuncunun yapımı: hangi set, kaç parça takıldı, ne zaman bitti (ms, 0 = bitmedi) */
-export interface BuildState { id: string; num: string; placed: number; doneAt: number; bitenler?: { num: string; at: number }[] }
+/** Setin dünyadaki yeri: kök noktası ve y ekseni etrafında 90°'lik dönüş sayısı */
+export interface Origin { x: number; y: number; z: number; r: number }
+/** Bir oyuncunun yapımı: set, takılan parçaların sıra numaraları, yeri (ilk parçayla seçilir), bitiş zamanı */
+export interface BuildState {
+  id: string; num: string; takilan: number[]; origin: Origin | null; doneAt: number;
+  bitenler?: { num: string; at: number; origin: Origin }[];
+}
 
-/** `placed` parça takılıyken açık torbanın sırası; set bittiyse -1 */
-export function bagOf(set: SetData, placed: number): number {
-  return set.bags.findIndex((b) => placed >= b.from && placed < b.to);
+/** İçinde takılmamış parça kalan ilk torba; set bittiyse -1 */
+export function openBag(set: SetData, done: Set<number>): number {
+  return set.bags.findIndex((b) => { for (let i = b.from; i < b.to; i++) if (!done.has(i)) return true; return false; });
 }
 
 export interface BagLine { part: string; color: number; left: number; total: number }
-/** Torbadaki parçalar (parça+renk başına), kaçının daha takılmadığıyla */
-export function bagParts(set: SetData, bag: number, placed: number): BagLine[] {
+/** Torbadaki parçalar (parça+renk başına, ilk geliş sırasıyla), kaçının daha takılmadığıyla */
+export function bagParts(set: SetData, bag: number, done: Set<number>): BagLine[] {
   const b = set.bags[bag];
   const lines = new Map<string, BagLine>();
   for (let i = b.from; i < b.to; i++) {
@@ -24,26 +31,62 @@ export function bagParts(set: SetData, bag: number, placed: number): BagLine[] {
     let l = lines.get(k);
     if (!l) lines.set(k, (l = { part, color, left: 0, total: 0 }));
     l.total++;
-    if (i >= placed) l.left++;
+    if (!done.has(i)) l.left++;
   }
   return [...lines.values()];
 }
 
-/** Takılan parçalar dolu, açık torbanın kalanı hayalet (nereye takılacağını gösterir) */
-export function setPlacements(set: SetData, placed: number, o: { x: number; y: number; z: number }, ghosts = true): Placement[] {
-  const bag = bagOf(set, placed);
-  const end = ghosts && bag >= 0 ? set.bags[bag].to : placed;
-  const out: Placement[] = [];
-  for (let i = 0; i < Math.min(end, set.items.length); i++) {
-    const it = set.items[i];
-    out.push({ part: it[0], color: it[1], x: o.x, y: o.y, z: o.z, m: it.slice(3) as number[], ...(i >= placed ? { ghost: true } : {}), ...(i === placed ? { next: true } : {}) });
-  }
-  return out;
+/** Elindeki parçanın açık torbada gideceği yer (ilk takılmamış eşi); yoksa -1 */
+export function targetFor(set: SetData, done: Set<number>, part: string, color: number): number {
+  const bag = openBag(set, done);
+  if (bag < 0) return -1;
+  const b = set.bags[bag];
+  for (let i = b.from; i < b.to; i++) if (!done.has(i) && set.items[i][0] === part && set.items[i][1] === color) return i;
+  return -1;
 }
 
-/** Oyuncu arsaları: vitrinin güneyinde, yan yana */
-export function plotOrigin(slot: number) {
-  return { x: -145 + slot * 40, y: 0, z: -120 };
+/** Torbadaki sıradaki parça (yapım sırasında ilk takılmamış) */
+export function nextItem(set: SetData, done: Set<number>): number {
+  const bag = openBag(set, done);
+  if (bag < 0) return -1;
+  for (let i = set.bags[bag].from; i < set.bags[bag].to; i++) if (!done.has(i)) return i;
+  return -1;
+}
+
+/** Parçanın set içindeki matrisi, set r kez 90° döndürülmüş olarak: (x,z) → (z,-x) */
+export function itemMatrix(set: SetData, i: number, r: number): number[] {
+  let m = set.items[i].slice(3) as number[];
+  for (let k = 0; k < ((r % 4) + 4) % 4; k++) {
+    m = [
+      m[6], m[7], m[8],
+      m[3], m[4], m[5],
+      -m[0], -m[1], -m[2],
+      m[11], m[10], -m[9],
+    ];
+  }
+  return m;
+}
+
+/** Parçanın dünyadaki kutusu */
+export function itemBox(box: number[], set: SetData, i: number, o: Origin, ldu: number): Box {
+  return matrixBox(box, itemMatrix(set, i, o.r), ldu, o);
+}
+
+/** İlk parçayı `at` noktasına (altının ortası) koyacak kök */
+export function originFor(box: number[], set: SetData, i: number, r: number, at: { x: number; y: number; z: number }, ldu: number): Origin {
+  const b = matrixBox(box, itemMatrix(set, i, r), ldu, { x: 0, y: 0, z: 0 });
+  return { x: at.x - (b[0] + b[3]) / 2, y: at.y - b[1], z: at.z - (b[2] + b[5]) / 2, r };
+}
+
+/** Takılan parçaların çizimi */
+export function solidPlacements(set: SetData, done: Iterable<number>, o: Origin): Placement[] {
+  const out: Placement[] = [];
+  for (const i of [...done].sort((a, b) => a - b)) {
+    const it = set.items[i];
+    if (!it) continue;
+    out.push({ part: it[0], color: it[1], x: o.x, y: o.y, z: o.z, m: itemMatrix(set, i, o.r) });
+  }
+  return out;
 }
 
 /** Bitmiş setlerin ortak sırası: herkesin bitirdikleri, önce biten önce */
@@ -54,9 +97,4 @@ export function finishedEntries(states: BuildState[]): { key: string; id: string
     if (s.doneAt > 0) out.push({ key: `${s.id}#now`, id: s.id, num: s.num, at: s.doneAt });
   }
   return out.sort((a, b) => a.at - b.at);
-}
-
-/** Birleşik sıradaki i. setin yeri: arsaların güneyinde, batıdan doğuya */
-export function mergedOrigin(i: number) {
-  return { x: -150 + (i % 7) * 13, y: 0, z: -104 + Math.floor(i / 7) * 11 };
 }

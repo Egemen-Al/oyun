@@ -14,6 +14,9 @@ import { showcase } from './lego/showcase';
 import { Portals } from './ui/portals';
 import { BuildManager } from './lego/buildManager';
 import { ShopUI } from './ui/shop';
+import { Hand } from './lego/hand';
+import { supabaseBuildStore } from './net/buildStore';
+import { exclusivePanels } from './ui/panels';
 import { BUILD_AREA } from './world/edits';
 import { Chat } from './ui/chat';
 import { girisYap } from './ui/login';
@@ -166,22 +169,28 @@ world.load().then(async () => {
   });
   // Mağaza ve yapım: herkes kendi setini yapar, Supabase kanalıyla öteki de görür
   let builds: BuildManager | null = null;
+  let tickBuild = () => {};
   legoReady.then(async () => {
-    const bm = new BuildManager(lv, import.meta.env.BASE_URL, ben?.id ?? 'yerel', (s) => kanal?.yapimGonder(s), showcase(lv.parts));
+    const bm = new BuildManager(lv, import.meta.env.BASE_URL, ben?.id ?? 'yerel', (s) => kanal?.yapimGonder(s), showcase(lv.parts), ben ? supabaseBuildStore : null);
     if (kanal) kanal.onYapim = (s) => bm.receive(s);
     await bm.init();
     builds = bm;
-    new ShopUI(bm, lv, {
+    const hand = new Hand(scene, lv, bm, world.boxesAt);
+    const ui = new ShopUI(bm, lv, hand, {
       touch: chatIn.touch,
-      where: () => player.position,
-      goPlot: (o) => { player.teleport({ x: o.x, y: 0, z: o.z + 7 }); chatIn.yaw = 0; chatIn.pitch = -0.35; },
+      canvas,
+      locked: () => document.pointerLockElement === canvas,
+      goTo: (o) => { player.teleport({ x: o.x, y: Math.max(0, o.y), z: o.z + 5 }); chatIn.yaw = 0; chatIn.pitch = -0.4; },
       setOpen: (open) => {
         chatIn.setEnabled(!open);
         if (open) document.exitPointerLock?.();
         else if (!chatIn.touch) chatIn.lock();
       },
     });
+    tickBuild = () => { hand.update(camera); ui.frame(); };
+    Object.assign(window, { hand });
   }).catch((e) => console.warn('Mağaza yüklenemedi', e));
+  exclusivePanels();
   Object.assign(window, { getBuilds: () => builds, world, player, input, sky, snow, renderer, profileFor, applyProfile, scene, camera, getLego: () => lego });
   if (OLCUM) {
     const out = document.createElement('pre');
@@ -223,6 +232,7 @@ world.load().then(async () => {
     beams.update(dt);
     lego?.update();
     portals.update(performance.now() / 1000);
+    tickBuild();
     remote.update(dt, now);
     kanal?.konumGonder(now, player.position.x, player.position.y, player.position.z, player.yaw, player.flying);
     world.update(camera);

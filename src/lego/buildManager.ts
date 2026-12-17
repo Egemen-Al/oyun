@@ -1,12 +1,13 @@
-// Herkesin kendi seçtiği seti torba torba yapması; bitenler sırayla ortak sıraya geçer.
+// Herkes kendi seçtiği seti, istediği yerde, parçaları eline alıp takarak yapar.
 import type { LegoView, Placement } from './legoView';
+import { LDU } from './partData';
+import type { BuildStore } from '../net/buildStore';
 import {
-  bagOf, finishedEntries, mergedOrigin, plotOrigin, setPlacements,
-  type BuildState, type SetData, type ShopSet,
+  finishedEntries, itemBox, itemMatrix, nextItem, openBag, originFor, solidPlacements, targetFor,
+  type BuildState, type Origin, type SetData, type ShopSet,
 } from './sets';
 
-const KEY = 'lego-yapim-';
-const REACH = 16;
+const KEY = 'lego-yapim2-';
 
 export class BuildManager {
   shop: ShopSet[] = [];
@@ -21,19 +22,31 @@ export class BuildManager {
     readonly me: string,
     private send: (s: BuildState) => void,
     private baseList: Placement[],
+    private store: BuildStore | null = null,
   ) {}
 
   async init() {
     this.shop = await fetch(this.base + 'lego/sets.json?v=' + __VERI__).then((r) => r.json());
     try {
       const s = JSON.parse(localStorage.getItem(KEY + this.me) ?? 'null') as BuildState | null;
-      if (s && this.shop.some((x) => x.num === s.num)) { this.states.set(this.me, { ...s, id: this.me }); this.send(this.mine()!); }
+      if (s && Array.isArray(s.takilan) && this.shop.some((x) => x.num === s.num)) { this.states.set(this.me, { ...s, id: this.me }); this.send(this.mine()!); }
     } catch { /* bozuk kayıt: yok say */ }
+    // bulut kaydı: öteki oyuncunun yapımı çevrimdışıyken de görünür; benimki hangisi daha yeniyse
+    for (const r of (await this.store?.loadAll().catch(() => [])) ?? []) {
+      if (!this.shop.some((x) => x.num === r.num)) continue;
+      const cur = this.states.get(r.id);
+      if (r.id === this.me && cur && (cur.takilan.length > r.takilan.length || (cur.bitenler?.length ?? 0) > (r.bitenler?.length ?? 0))) continue;
+      this.states.set(r.id, r);
+    }
     await this.rebuild();
   }
 
   mine(): BuildState | undefined { return this.states.get(this.me); }
   mySet(): SetData | undefined { const s = this.mine(); return s && this.loaded.get(s.num); }
+  done(): Set<number> { return new Set(this.mine()?.takilan ?? []); }
+  bag(): number { const set = this.mySet(); return set ? openBag(set, this.done()) : -1; }
+  next(): number { const set = this.mySet(); return set ? nextItem(set, this.done()) : -1; }
+  target(part: string, color: number): number { const set = this.mySet(); return set ? targetFor(set, this.done(), part, color) : -1; }
 
   private load(num: string): Promise<SetData> {
     let p = this.sets.get(num);
@@ -44,36 +57,40 @@ export class BuildManager {
     return p;
   }
 
-  /** Mağazadan set seç: yarım kalan yapım silinir */
+  /** Mağazadan set seç: yarım kalan yapım silinir, bitenler yerinde kalır */
   async choose(num: string) {
     const old = this.mine();
-    const bitenler = [...(old?.bitenler ?? []), ...(old?.doneAt ? [{ num: old.num, at: old.doneAt }] : [])];
-    const s: BuildState = { id: this.me, num, placed: 0, doneAt: 0, bitenler };
+    const bitenler = [...(old?.bitenler ?? []), ...(old?.doneAt && old.origin ? [{ num: old.num, at: old.doneAt, origin: old.origin }] : [])];
+    const s: BuildState = { id: this.me, num, takilan: [], origin: null, doneAt: 0, bitenler };
     this.states.set(this.me, s);
+    await this.load(num);
     this.save(s);
     await this.rebuild();
   }
 
-  /** Bitmemiş oyuncuların arsası: kimlik sırasına göre */
-  slot(id: string): number {
-    const ids = [...this.states.values()].filter((s) => !s.doneAt).map((s) => s.id).sort();
-    return Math.max(0, ids.indexOf(id));
+  /** i. parçanın dünyadaki matrisi ve kutusu (yer seçildiyse) */
+  where(i: number, o: Origin | null = this.mine()?.origin ?? null) {
+    const set = this.mySet();
+    if (!set || !o) return null;
+    const box = this.lv.parts[set.items[i][0]]?.box;
+    if (!box) return null;
+    return { m: itemMatrix(set, i, o.r), o, box: itemBox(box, set, i, o, LDU) };
   }
 
-  myPlot() { return plotOrigin(this.slot(this.me)); }
-
-  near(x: number, z: number): boolean {
-    const p = this.myPlot();
-    return Math.hypot(x - p.x, z - p.z) < REACH;
+  /** İlk parça: baktığın noktaya göre setin kökü (r: setin dönüşü) */
+  originAt(i: number, at: { x: number; y: number; z: number }, r: number): Origin | null {
+    const set = this.mySet();
+    const box = set && this.lv.parts[set.items[i][0]]?.box;
+    return box ? originFor(box, set, i, r, at, LDU) : null;
   }
 
-  /** Sıradaki parçayı takar; set bitince bitiş zamanı yazılır */
-  placeNext(): boolean {
+  /** i. parçayı tak; ilk parçaysa setin yeri de seçilir */
+  place(i: number, origin?: Origin): boolean {
     const s = this.mine(), set = this.mySet();
-    if (!s || !set || s.doneAt) return false;
-    s.bitenler ??= [];
-    s.placed = Math.min(set.parts, s.placed + 1);
-    if (s.placed >= set.parts) s.doneAt = Date.now();
+    if (!s || !set || s.doneAt || s.takilan.includes(i)) return false;
+    if (!s.origin) { if (!origin) return false; s.origin = origin; }
+    s.takilan = [...s.takilan, i];
+    if (s.takilan.length >= set.parts) s.doneAt = Date.now();
     this.save(s);
     void this.rebuild();
     return true;
@@ -81,30 +98,31 @@ export class BuildManager {
 
   /** Öteki oyuncudan gelen durum */
   receive(s: BuildState) {
+    if (!Array.isArray(s.takilan)) return; // eski sürüm
     const old = this.states.get(s.id);
     if (old && JSON.stringify(old) === JSON.stringify(s)) return;
     this.states.set(s.id, s);
     void this.rebuild();
   }
 
-  bag(): number { const s = this.mine(), set = this.mySet(); return s && set ? bagOf(set, s.placed) : -1; }
-
   private save(s: BuildState) {
     localStorage.setItem(KEY + this.me, JSON.stringify(s));
     this.send(s);
+    void this.store?.save(s);
   }
 
   private async rebuild() {
     const all = [...this.states.values()];
-    const done = finishedEntries(all);
-    await Promise.all([...all.map((s) => s.num), ...done.map((d) => d.num)].map((n) => this.load(n)));
+    await Promise.all(all.flatMap((s) => [s.num, ...(s.bitenler ?? []).map((b) => b.num)]).map((n) => this.load(n)));
     const list = [...this.baseList];
-    done.forEach((d, i) => list.push(...setPlacements(this.loaded.get(d.num)!, Infinity, mergedOrigin(i), false)));
     for (const s of all) {
-      if (s.doneAt) continue;
-      list.push(...setPlacements(this.loaded.get(s.num)!, s.placed, plotOrigin(this.slot(s.id)), s.id === this.me));
+      for (const b of s.bitenler ?? []) { const set = this.loaded.get(b.num)!; list.push(...solidPlacements(set, set.items.keys(), b.origin)); }
+      if (s.origin) list.push(...solidPlacements(this.loaded.get(s.num)!, s.takilan, s.origin));
     }
     this.onChange();
     await this.lv.build(list);
+    this.onChange();
   }
+
+  finished() { return finishedEntries([...this.states.values()]); }
 }

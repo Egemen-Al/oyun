@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { decodePart, LDU, type PartData } from './partData';
 import { CellBoxes, placementBox, matrixBox } from './collide';
+import type { Box } from '../player/collision';
 
 export interface LegoColor { name: string; hex: string; alpha?: number; finish: string }
 export interface PartInfo { name: string; tris: number; trisLo: number; box: number[]; basic?: boolean }
@@ -19,6 +20,12 @@ export class LegoView {
   readonly group = new THREE.Group();
   /** oyuncunun içinden geçemediği parça kutuları */
   readonly cells = new CellBoxes();
+  /** takılı parçaların bütün (kırpılmamış) dünya kutuları: nişan ve çerçeve için */
+  boxes: Box[] = [];
+  private ghosts = new Map<string, { mesh: THREE.Mesh; part: string }>();
+  private thumbs = new Map<string, Promise<string>>();
+  private thumbQueue: Promise<unknown> = Promise.resolve();
+  private thumbR: THREE.WebGLRenderer | null = null;
   parts: Record<string, PartInfo> = {};
   colors: Record<string, LegoColor> = {};
   private geos = new Map<string, Promise<THREE.BufferGeometry>>();
@@ -107,7 +114,14 @@ export class LegoView {
     const gen = ++this.gen;
     this.placements = list;
     this.cells.clear();
-    for (const p of list) if (this.parts[p.part] && !p.ghost) this.cells.add(p.m ? matrixBox(this.parts[p.part].box, p.m, LDU, p) : placementBox(this.parts[p.part].box, LDU, p));
+    const boxes: Box[] = [];
+    for (const p of list) {
+      if (!this.parts[p.part] || p.ghost) continue;
+      const b = p.m ? matrixBox(this.parts[p.part].box, p.m, LDU, p) : placementBox(this.parts[p.part].box, LDU, p);
+      this.cells.add(b);
+      boxes.push(b);
+    }
+    this.boxes = boxes;
     const byKey = new Map<string, Placement[]>();
     for (const p of list) {
       if (!this.parts[p.part]) continue;
@@ -155,6 +169,82 @@ export class LegoView {
     for (const m of this.meshes) { this.group.remove(m); m.geometry.dispose(); }
     this.meshes = made;
     for (const m of made) this.group.add(m);
+  }
+
+  /** Yarı saydam yönlendirme parçası: 'el' elindeki, 'hedef' takılacağı yer. part null ise gizlenir. */
+  async setGhost(slot: string, part: string | null, m: number[] = [], o = { x: 0, y: 0, z: 0 }, kind: 'el' | 'hedef' | 'tamam' = 'hedef') {
+    let g = this.ghosts.get(slot);
+    if (!part) { if (g) g.mesh.visible = false; return; }
+    if (!g || g.part !== part) {
+      const geo = await this.geometry(part);
+      if (g) this.group.remove(g.mesh);
+      g = { mesh: new THREE.Mesh(geo, this.ghostMats.hedef), part };
+      g.mesh.matrixAutoUpdate = false;
+      g.mesh.renderOrder = 2;
+      this.ghosts.set(slot, g);
+      this.group.add(g.mesh);
+    }
+    g.mesh.material = this.ghostMats[kind];
+    g.mesh.matrix.set(
+      m[0] * LDU, m[1] * LDU, m[2] * LDU, o.x + m[9] * LDU,
+      m[3] * LDU, m[4] * LDU, m[5] * LDU, o.y + m[10] * LDU,
+      m[6] * LDU, m[7] * LDU, m[8] * LDU, o.z + m[11] * LDU,
+      0, 0, 0, 1,
+    );
+    g.mesh.matrixWorldNeedsUpdate = true;
+    g.mesh.visible = true;
+  }
+
+  private ghostMats = {
+    hedef: new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.55, depthWrite: false }),
+    el: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false }),
+    tamam: new THREE.MeshBasicMaterial({ color: 0x7dffa0, transparent: true, opacity: 0.75, depthWrite: false }),
+  };
+
+  /** Envanter için parça resmi (PNG adresi), ayrı küçük çizici ile, sırayla */
+  thumb(part: string, color: number): Promise<string> {
+    const key = part + '|' + color;
+    let t = this.thumbs.get(key);
+    if (t) return t;
+    t = this.thumbQueue.then(async () => {
+      const geo = await this.geometry(part);
+      const size = 96;
+      if (!this.thumbR) {
+        this.thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        this.thumbR.setSize(size, size);
+        this.thumbR.setClearColor(0x000000, 0);
+      }
+      const sc = new THREE.Scene();
+      sc.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
+      const dl = new THREE.DirectionalLight(0xffffff, 1.8);
+      dl.position.set(2, 4, 3);
+      sc.add(dl);
+      const mats = geo.groups.map((g) => {
+        const c = this.colors[g.materialIndex === 16 ? color : g.materialIndex!] ?? this.colors[71];
+        return new THREE.MeshStandardMaterial({ color: new THREE.Color(c.hex), roughness: 0.35, transparent: c.finish === 'seffaf', opacity: c.finish === 'seffaf' ? 0.6 : 1 });
+      });
+      const g2 = geo.clone();
+      g2.groups.forEach((g, i) => (g.materialIndex = i));
+      const mesh = new THREE.Mesh(g2, mats);
+      g2.computeBoundingBox();
+      const bb = g2.boundingBox!;
+      const c = bb.getCenter(new THREE.Vector3());
+      const r = bb.getSize(new THREE.Vector3()).length() / 2 || 1;
+      mesh.position.sub(c);
+      sc.add(mesh);
+      const cam = new THREE.PerspectiveCamera(30, 1, r * 0.1, r * 10);
+      const dist = r / Math.sin((15 * Math.PI) / 180) * 1.05;
+      cam.position.set(dist * 0.55, dist * 0.55, dist * 0.63);
+      cam.lookAt(0, 0, 0);
+      this.thumbR.render(sc, cam);
+      const url = this.thumbR.domElement.toDataURL('image/png');
+      g2.dispose();
+      mats.forEach((m) => m.dispose());
+      return url;
+    });
+    this.thumbQueue = t.catch(() => undefined);
+    this.thumbs.set(key, t);
+    return t;
   }
 }
 

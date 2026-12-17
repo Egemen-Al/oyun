@@ -26,7 +26,7 @@ export class DunyaKanali {
       })
       .on('broadcast', { event: 'yapim' }, ({ payload }) => {
         const s = payload as BuildState;
-        if (s && s.id !== ben.id && typeof s.num === 'string' && Number.isFinite(s.placed)) this.onYapim(s);
+        if (s && s.id !== ben.id && typeof s.num === 'string' && Array.isArray(s.takilan)) this.onYapim(s);
       })
       .on('presence', { event: 'join' }, ({ newPresences }) => {
         for (const p of newPresences as unknown as Kisi[]) if (p.id !== ben.id) this.onKatildi(p);
