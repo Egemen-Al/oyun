@@ -9,6 +9,8 @@ import { mountSettingsPanel, type Settings } from './ui/settings';
 import { FpsMeter } from './ui/fps';
 import { runBench } from './bench';
 import { Beams } from './env/beams';
+import { LegoView } from './lego/legoView';
+import { showcase } from './lego/showcase';
 import { BUILD_AREA } from './world/edits';
 import { Chat } from './ui/chat';
 import { girisYap } from './ui/login';
@@ -35,7 +37,9 @@ document.body.appendChild(loading);
 
 const OLCUM = new URLSearchParams(location.search).has('olcum');
 // giriş ekranı dünya yüklenirken açılır
-const girisP = OLCUM ? null : girisYap();
+// yerel geliştirme sunucusunda ?yerel ile giriş atlanır (yayındaki sürümde bu kod yok)
+const YEREL = import.meta.env.DEV && new URLSearchParams(location.search).has('yerel');
+const girisP = OLCUM || YEREL ? null : girisYap();
 
 const world = new WorldView(scene, import.meta.env.BASE_URL);
 world.night = sky.night;
@@ -46,6 +50,7 @@ let settings: Settings;
 let profile: QualityProfile;
 let auto: AutoQuality | null = null;
 let ready = false;
+let lego: LegoView | null = null;
 let baseFov = 75;
 
 function applyProfile(p: QualityProfile) {
@@ -72,6 +77,7 @@ function applyProfile(p: QualityProfile) {
     sc.normalBias = 0.04;
   }
   if (shadowsChanged && ready) world.makeMaterials(p.standardMaterial);
+  lego?.setQuality(p.standardMaterial, p.shadows);
   snow.setLevel(settings.snow, p.snowBudget);
 }
 
@@ -105,6 +111,10 @@ world.load().then(async () => {
   const ben = girisP ? await girisP : null;
   loading.remove();
   const beams = new Beams(scene, BUILD_AREA.beams, BUILD_AREA.groundY, sky.night);
+  // LEGO parçaları köyden sonra gelir, yükleme beklenmez
+  const lv = new LegoView(scene, renderer, import.meta.env.BASE_URL, sky.night);
+  lv.setQuality(profile.standardMaterial, profile.shadows);
+  lv.load().then(() => { lego = lv; return lv.build(showcase(lv.parts)); }).catch((e) => console.warn('LEGO yüklenemedi', e));
   input = new InputManager(canvas);
   input.sensitivity = settings.sensitivity;
   input.yaw = world.spawnYaw;
@@ -140,7 +150,7 @@ world.load().then(async () => {
   const YON = ['Kuzey', 'Kuzeybatı', 'Batı', 'Güneybatı', 'Güney', 'Güneydoğu', 'Doğu', 'Kuzeydoğu'];
   let coordT = 0;
   const player = new PlayerController({ boxesAt: world.boxesAt, spawn: world.spawn, minY: world.bounds.min.y - 5 });
-  Object.assign(window, { world, player, input, sky, snow, renderer, profileFor, applyProfile });
+  Object.assign(window, { world, player, input, sky, snow, renderer, profileFor, applyProfile, scene, camera, getLego: () => lego });
   if (OLCUM) {
     const out = document.createElement('pre');
     out.className = 'olcum';
@@ -179,6 +189,7 @@ world.load().then(async () => {
     sky.update(new Date(), camera);
     snow.update(dt, camera);
     beams.update(dt);
+    lego?.update();
     remote.update(dt, now);
     kanal?.konumGonder(now, player.position.x, player.position.y, player.position.z, player.yaw, player.flying);
     world.update(camera);

@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 
 // Veri dosyaları değişince adresleri değişsin (GitHub Pages 10 dk önbellek tutar)
 const h = createHash('sha1');
-for (const f of ['public/world/region.json', 'public/textures/atlas.json', 'public/textures/approvals.json']) if (existsSync(f)) h.update(readFileSync(f));
+for (const f of ['public/world/region.json', 'public/textures/atlas.json', 'public/textures/approvals.json', 'public/lego/parts.json', 'public/lego/colors.json']) if (existsSync(f)) h.update(readFileSync(f));
 const VERI = h.digest('hex').slice(0, 10);
 
 export default defineConfig({
