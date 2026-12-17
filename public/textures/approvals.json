@@ -1188,5 +1188,400 @@
   "by": "claude",
   "approved": true,
   "note": ""
+ },
+ "c/coal_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/deepslate_coal_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/iron_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/deepslate_iron_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/copper_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/deepslate_copper_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/gold_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/deepslate_gold_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/redstone_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/deepslate_redstone_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/lapis_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/deepslate_lapis_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/diamond_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/deepslate_diamond_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/emerald_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/deepslate_emerald_ore": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/deepslate": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/deepslate_top": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/chiseled_deepslate": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/mossy_stone_bricks": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/cracked_stone_bricks": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/polished_tuff": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/tuff_bricks": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/chiseled_tuff": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/cut_sandstone": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/chiseled_sandstone": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/sandstone_top": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/red_sand": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/gravel": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/clay": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/prismarine": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/prismarine_bricks": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/end_stone": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/end_stone_bricks": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/purpur_block": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/purpur_pillar": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/quartz_bricks": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/quartz_pillar": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/chiseled_quartz": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/resin_bricks": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/resin_block": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/raw_iron_block": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/raw_copper_block": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/amethyst_block": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/copper_cut": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/netherrack": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/soul_sand": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/soul_soil": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/basalt": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/basalt_top": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/smooth_basalt": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/blackstone": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/glowstone": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/crying_obsidian": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/calcite": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/pale_moss": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/sculk": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/mushroom_brown": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/mushroom_stem": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/pumpkin_side": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/melon": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/melon_top": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/bone_block": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/bone_block_top": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/sponge": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/honeycomb": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/coral_brain": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/coral_bubble": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/coral_fire": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/coral_horn": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/warped_wart": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/tnt_side": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/tnt_top": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/snow_block": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/note_block": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/blast_furnace": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/smoker": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/loom_side": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
+ },
+ "c/dirt_dark": {
+  "by": "claude",
+  "approved": false,
+  "note": ""
  }
 }

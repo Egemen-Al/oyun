@@ -180,8 +180,13 @@ world.load().then(async () => {
     player: () => player.position,
     send: (e: BlockEdit) => { kanal?.blokGonder(e); void saveBlock(e, ben?.id ?? null); },
     onToggle: (_on: boolean) => {},
+    setOpen: (open: boolean) => {
+      chatIn.setEnabled(!open);
+      if (open) document.exitPointerLock?.();
+      else if (!chatIn.touch) chatIn.lock();
+    },
   };
-  const buildMode = new BuildMode(world, camera, buildHooks, import.meta.env.BASE_URL + 'textures/atlas.png?v=' + __VERI__, world.atlasJson!);
+  const buildMode = new BuildMode(world, camera, scene, buildHooks, import.meta.env.BASE_URL + 'textures/atlas.png?v=' + __VERI__, world.atlasJson!);
   if (kanal) kanal.onBlok = (e) => buildMode.apply(e);
   Object.assign(window, { buildMode });
   void loadBlocks(!!ben).then((list) => { for (const e of list) buildMode.apply(e); });
@@ -252,6 +257,7 @@ world.load().then(async () => {
     lego?.update();
     portals.update(performance.now() / 1000);
     tickBuild();
+    buildMode.update();
     remote.update(dt, now);
     kanal?.konumGonder(now, player.position.x, player.position.y, player.position.z, player.yaw, player.flying);
     world.update(camera);

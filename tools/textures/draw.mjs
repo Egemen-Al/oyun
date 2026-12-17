@@ -245,6 +245,72 @@ add('resin_clump', (n) => sprite(n, (t) => { t.rect(5, 8, 6, 5, hex('#e07a2a'));
 add('sculk_vein', (n) => sprite(n, (t) => { for (let i = 0; i < 14; i++) t.set((t.r() * N) | 0, (t.r() * N) | 0, hex('#1a3a4a')); }));
 add('pink_petals', (n) => sprite(n, (t) => { for (let i = 0; i < 16; i++) t.set((t.r() * N) | 0, (t.r() * N) | 0, hex(i % 2 ? '#f0a8c8' : '#e88ab4')); }));
 
+// ---------- yapı modu için ek bloklar (özgün çizimler) ----------
+const ore = (n, base, gem) => { const t = stone(n, base); const g = hex(gem); for (let i = 0; i < 5; i++) { const x = 1 + ((t.r() * 12) | 0), y = 1 + ((t.r() * 12) | 0); t.set(x, y, g); t.set(x + 1, y, shade(g, -0.2)); t.set(x, y + 1, shade(g, 0.2)); } return t; };
+for (const [k, g] of Object.entries({ coal_ore: '#2a2a2e', iron_ore: '#d8b89a', copper_ore: '#d8824a', gold_ore: '#f4d04a', redstone_ore: '#d8302a', lapis_ore: '#2a52b8', diamond_ore: '#6ae0d8', emerald_ore: '#3ad86a' })) {
+  add(k, (n) => ore(n, '#8c8f94', g)); add('deepslate_' + k, (n) => ore(n, '#4e4f55', g));
+}
+add('deepslate', (n) => { const t = stone(n, '#55565c'); for (let y = 2; y < N; y += 4) for (let x = 0; x < N; x++) if (t.r() < 0.6) t.set(x, y, hex('#46474c')); return t; });
+add('deepslate_top', (n) => stone(n, '#55565c'));
+add('chiseled_deepslate', (n) => { const t = tiles(n, '#4a4b50', '#333438', 8); t.rect(3, 3, 2, 2, hex('#333438')); t.rect(11, 11, 2, 2, hex('#333438')); return t; });
+add('mossy_stone_bricks', (n) => { const t = bricks(n, '#8e9196', '#6a6d72', { rows: 2, cols: 2 }); for (let i = 0; i < 22; i++) t.set((t.r() * N) | 0, (t.r() * N) | 0, hex(i % 2 ? '#6a8a3c' : '#5a7a34')); return t; });
+add('cracked_stone_bricks', (n) => { const t = bricks(n, '#8e9196', '#6a6d72', { rows: 2, cols: 2 }); let x = 4; for (let y = 1; y < 14; y++) { t.set(x, y, hex('#5a5d62')); x += t.r() < 0.4 ? 1 : t.r() < 0.3 ? -1 : 0; } return t; });
+add('polished_tuff', (n) => { const t = stone(n, '#757a70'); t.frame(hex('#5e6258')); return t; });
+add('tuff_bricks', (n) => bricks(n, '#757a70', '#565a50', { rows: 2, cols: 2 }));
+add('chiseled_tuff', (n) => { const t = bricks(n, '#757a70', '#565a50', { rows: 2, cols: 1 }); t.rect(4, 3, 8, 2, hex('#8a9084')); t.rect(4, 11, 8, 2, hex('#8a9084')); return t; });
+add('cut_sandstone', (n) => { const t = stone(n, '#e2d6a8'); t.rect(0, 1, N, 1, hex('#cabc8a')); t.rect(0, 14, N, 1, hex('#cabc8a')); return t; });
+add('chiseled_sandstone', (n) => { const t = stone(n, '#e2d6a8'); t.frame(hex('#cabc8a')); t.rect(5, 5, 6, 6, hex('#cabc8a')); t.rect(7, 7, 2, 2, hex('#e2d6a8')); return t; });
+add('sandstone_top', (n) => stone(n, '#e8dcb0'));
+add('red_sand', (n) => stone(n, '#c87a40', { speck: '#a85a2a' }));
+add('gravel', (n) => { const t = new Tex(n).fill(hex('#8a8480')).noise(0.06); for (let i = 0; i < 26; i++) { const x = (t.r() * 15) | 0, y = (t.r() * 15) | 0, c = hex(['#6a6460', '#a8a29e', '#7a706a'][i % 3]); t.rect(x, y, 2, 2, c); } return t; });
+add('clay', (n) => stone(n, '#a4aab6', { amt: 0.04 }));
+add('prismarine', (n) => { const t = stone(n, '#5aa89a'); for (let i = 0; i < 14; i++) t.set((t.r() * N) | 0, (t.r() * N) | 0, hex(i % 2 ? '#7ac8b4' : '#4a8a84')); return t; });
+add('prismarine_bricks', (n) => bricks(n, '#6ab8a8', '#4a8a84', { rows: 4, cols: 2 }));
+add('end_stone', (n) => stone(n, '#e0e0aa', { speck: '#c8c890' }));
+add('end_stone_bricks', (n) => bricks(n, '#e0e0aa', '#bcbc8a', { rows: 4, cols: 2 }));
+add('purpur_block', (n) => tiles(n, '#a87aa8', '#8a5a8a', 8));
+add('purpur_pillar', (n) => { const t = stone(n, '#a87aa8'); for (const x of [1, 5, 10, 14]) t.rect(x, 0, 1, N, hex('#8a5a8a')); return t; });
+add('quartz_bricks', (n) => bricks(n, '#ece6dc', '#cfc8bc', { rows: 4, cols: 2 }));
+add('quartz_pillar', (n) => { const t = stone(n, '#ece6dc', { amt: 0.03 }); t.rect(2, 0, 1, N, hex('#d6cec2')); t.rect(13, 0, 1, N, hex('#d6cec2')); return t; });
+add('chiseled_quartz', (n) => { const t = stone(n, '#ece6dc', { amt: 0.03 }); t.frame(hex('#d6cec2')); t.rect(4, 4, 8, 8, hex('#d6cec2')); t.rect(5, 5, 6, 6, hex('#f4f0e8')); return t; });
+add('resin_bricks', (n) => bricks(n, '#e07a2a', '#a8521a', { rows: 4, cols: 2 }));
+add('resin_block', (n) => stone(n, '#e8862e', { speck: '#ffb85a', amt: 0.05 }));
+add('raw_iron_block', (n) => { const t = stone(n, '#c8a88a'); for (let i = 0; i < 12; i++) t.rect((t.r() * 14) | 0, (t.r() * 14) | 0, 2, 2, hex('#a8866a')); return t; });
+add('raw_copper_block', (n) => { const t = stone(n, '#c8704a'); for (let i = 0; i < 12; i++) t.rect((t.r() * 14) | 0, (t.r() * 14) | 0, 2, 2, hex('#a8523a')); return t; });
+add('amethyst_block', (n) => { const t = stone(n, '#8a5ac8'); for (let i = 0; i < 16; i++) t.set((t.r() * N) | 0, (t.r() * N) | 0, hex(i % 2 ? '#c8a0f0' : '#6a3aa8')); return t; });
+add('copper_cut', (n) => { const t = metal(n, '#c8704a'); t.rect(0, 7, N, 1, hex('#a8523a')); t.rect(7, 0, 1, 7, hex('#a8523a')); t.rect(3, 8, 1, 8, hex('#a8523a')); t.rect(11, 8, 1, 8, hex('#a8523a')); return t; });
+add('netherrack', (n) => stone(n, '#7a3434', { speck: '#5a2020', amt: 0.1 }));
+add('soul_sand', (n) => { const t = stone(n, '#5a463a'); for (let i = 0; i < 3; i++) { const x = 2 + i * 4, y = 4 + (i % 2) * 5; t.rect(x, y, 3, 2, hex('#3a2a22')); } return t; });
+add('soul_soil', (n) => stone(n, '#4e3e34', { speck: '#3a2c24' }));
+add('basalt', (n) => { const t = stone(n, '#4a4a50'); for (let x = 1; x < N; x += 3) t.rect(x, 0, 1, N, hex('#3a3a40')); return t; });
+add('basalt_top', (n) => { const t = stone(n, '#4a4a50'); t.frame(hex('#3a3a40')); return t; });
+add('smooth_basalt', (n) => stone(n, '#45454c', { amt: 0.04 }));
+add('blackstone', (n) => stone(n, '#2e2a32', { speck: '#4a4450' }));
+add('glowstone', (n) => { const t = new Tex(n).fill(hex('#c8963a')).noise(0.08); for (let i = 0; i < 22; i++) t.set((t.r() * N) | 0, (t.r() * N) | 0, hex(i % 2 ? '#fff0a8' : '#f4c860')); return t; });
+add('crying_obsidian', (n) => { const t = stone(n, '#1f1a2a', { speck: '#3a2a5a' }); for (let i = 0; i < 8; i++) t.set((t.r() * N) | 0, (t.r() * N) | 0, hex('#a83af0')); return t; });
+add('calcite', (n) => stone(n, '#e4e6e2', { speck: '#c8cac6', amt: 0.04 }));
+add('pale_moss', (n) => stone(n, '#9aa094', { speck: '#b4b8ac', amt: 0.05 }));
+add('sculk', (n) => { const t = stone(n, '#0f2a36'); for (let i = 0; i < 12; i++) t.set((t.r() * N) | 0, (t.r() * N) | 0, hex('#2ac8c8')); return t; });
+add('mushroom_brown', (n) => stone(n, '#9a6a4a', { speck: '#7a5238' }));
+add('mushroom_stem', (n) => { const t = stone(n, '#d8d0c0', { amt: 0.04 }); for (let x = 1; x < N; x += 4) t.rect(x, 0, 1, N, hex('#c4baa8')); return t; });
+add('pumpkin_side', (n) => { const t = new Tex(n).fill(hex('#d8822e')).noise(0.05); for (let x = 0; x < N; x += 4) for (let y = 0; y < N; y++) t.set(x, y, hex('#b8661e')); return t; });
+add('melon', (n) => { const t = new Tex(n).fill(hex('#6a9a2a')).noise(0.06); for (let x = 1; x < N; x += 3) for (let y = 0; y < N; y++) if ((y + x) % 5) t.set(x, y, hex('#a8c84a')); return t; });
+add('melon_top', (n) => { const t = stone(n, '#7aa832'); t.rect(7, 7, 2, 2, hex('#4a6a1a')); return t; });
+add('bone_block', (n) => { const t = stone(n, '#e6e0cc', { amt: 0.03 }); for (const y of [4, 11]) t.rect(0, y, N, 1, hex('#cfc8b0')); return t; });
+add('bone_block_top', (n) => { const t = stone(n, '#e6e0cc', { amt: 0.03 }); t.rect(5, 5, 6, 6, hex('#cfc8b0')); t.rect(7, 7, 2, 2, hex('#b8b098')); return t; });
+add('sponge', (n) => { const t = new Tex(n).fill(hex('#d8c84a')).noise(0.06); for (let i = 0; i < 18; i++) t.rect((t.r() * 15) | 0, (t.r() * 15) | 0, 1 + ((t.r() * 2) | 0), 1, hex('#a89a2a')); return t; });
+add('honeycomb', (n) => { const t = new Tex(n).fill(hex('#e8a83a')).noise(0.05); for (let y = 0; y < N; y += 4) for (let x = (y / 4) % 2 ? 2 : 0; x < N; x += 4) t.rect(x, y, 2, 2, hex('#c8821e')); return t; });
+for (const [k, c] of Object.entries({ brain: '#e070a8', bubble: '#a83ac8', fire: '#d8303a', horn: '#e8d03a' })) add('coral_' + k, (n) => { const t = stone(n, c); for (let i = 0; i < 16; i++) t.set((t.r() * N) | 0, (t.r() * N) | 0, shade(hex(c), i % 2 ? 0.3 : -0.25)); return t; });
+add('warped_wart', (n) => stone(n, '#2a9a8a', { speck: '#1a7a6a' }));
+add('tnt_side', (n) => { const t = new Tex(n).fill(hex('#c8302a')).noise(0.04); t.rect(0, 5, N, 6, hex('#e8e0d0')); for (let x = 2; x < 14; x += 3) t.rect(x, 7, 2, 2, hex('#2a2a2a')); for (let x = 0; x < N; x += 4) t.rect(x, 0, 1, 5, hex('#a82420')); for (let x = 0; x < N; x += 4) t.rect(x, 11, 1, 5, hex('#a82420')); return t; });
+add('tnt_top', (n) => { const t = new Tex(n).fill(hex('#c8302a')).noise(0.04); for (let i = 0; i < 4; i++) t.rect(2 + (i % 2) * 7, 2 + ((i / 2) | 0) * 7, 5, 5, hex('#a82420')); t.rect(7, 7, 2, 2, hex('#3a3a3a')); return t; });
+add('snow_block', (n) => { const t = new Tex(n).fill(hex('#f4f8fc')).noise(0.025); return t.sheen(0.04); });
+add('note_block', (n) => { const t = planks(n, '#6a4a32'); t.rect(5, 5, 6, 6, hex('#3a2a1a')); t.rect(7, 6, 1, 4, hex('#d8c8a8')); t.rect(6, 9, 2, 1, hex('#d8c8a8')); return t; });
+add('blast_furnace', (n) => { const t = stone(n, '#6a6c72'); t.frame(hex('#4a4c52')); t.rect(4, 8, 8, 5, hex('#2a2a2c')); t.rect(5, 11, 6, 1, hex('#e07a2a')); for (let x = 4; x < 12; x += 2) t.set(x, 9, hex('#8a8c92')); return t; });
+add('smoker', (n) => { const t = planks(n, '#6a4a32'); t.rect(4, 6, 8, 7, hex('#2a2a2c')); t.rect(5, 10, 6, 1, hex('#e07a2a')); return t; });
+add('loom_side', (n) => { const t = planks(n, '#c8a86a'); t.rect(3, 3, 10, 8, hex('#e8e0d0')); t.rect(3, 6, 10, 1, hex('#c83a36')); return t; });
+add('dirt_dark', (n) => stone(n, '#5a4030'));
+
 export const MATERIALS = M;
 
 // ---------- çalıştır ----------

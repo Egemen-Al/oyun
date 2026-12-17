@@ -179,8 +179,17 @@ export class WorldView {
     return this.defs[c.blocks[(ly * 16 + (lz & 15)) * 16 + (lx & 15)]] ?? this.defs[0];
   }
 
-  /** Paletteki blok adının sırası; yoksa -1 */
-  blockId(name: string): number { return this.region.palette.indexOf(name); }
+  /** Bloğun palet sırası; haritada hiç olmayan blok ilk kullanımda palete eklenir. */
+  blockId(name: string): number {
+    let i = this.region.palette.indexOf(name);
+    if (i < 0) {
+      this.region.palette.push(name);
+      this.defs.push(resolveBlock(name));
+      i = this.region.palette.length - 1;
+      this.remesher?.postMessage({ type: 'init', palette: this.region.palette, atlas: this.atlasJson! } satisfies WorkerIn);
+    }
+    return i;
+  }
   blockName(x: number, y: number, z: number): string { return this.region.palette[this.idAt(x, y, z)] ?? 'minecraft:air'; }
   get palette(): readonly string[] { return this.region.palette; }
 
@@ -238,6 +247,17 @@ export class WorldView {
 
   /** Oyuncu çarpışması için: blok koordinatındaki kutular. */
   boxesAt = (x: number, y: number, z: number): Box[] => collisionBoxes(this.blockDefAt(x, y, z));
+
+  /** Yapı modunda hedeflemek için: çarpışmasız bitkiler ve halılar da seçilebilsin. */
+  selectBoxesAt = (x: number, y: number, z: number): Box[] => {
+    const d = this.blockDefAt(x, y, z);
+    if (d.shape === 'none' || d.shape === 'liquid') return [];
+    if (d.shape === 'cross' || d.shape === 'torch' || d.shape === 'lantern' || d.shape === 'campfire') return [[0.15, 0, 0.15, 0.85, 0.85, 0.85]];
+    if (d.shape === 'layer') return [[0, 0, 0, 1, Math.max(0.0625, d.params?.height ?? 0.0625), 1]];
+    if (d.shape === 'door') return [[0, 0, 0, 1, 1, 0.1875]];
+    const b = collisionBoxes(d).map((q) => [q[0], q[1], q[2], q[3], Math.min(1, q[4]), q[5]] as Box);
+    return b.length ? b : [[0, 0, 0, 1, 1, 1]];
+  };
 
   isSolid(x: number, y: number, z: number): boolean {
     return this.blockDefAt(x, y, z).solid;

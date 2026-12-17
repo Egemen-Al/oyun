@@ -66,18 +66,18 @@ const STONE_ALIASES: Record<string, string> = {
   red_nether_brick: 'red_nether_bricks', normal_stone: 'stone', deepslate_tile: 'deepslate_tiles', deepslate_brick: 'deepslate_bricks',
   cracked_deepslate_bricks: 'deepslate_bricks', cracked_deepslate_tiles: 'deepslate_tiles', polished_blackstone_brick: 'polished_blackstone_bricks',
   smooth_red_sandstone: 'red_sandstone', smooth_sandstone: 'sandstone', quartz: 'quartz_block', smooth_quartz: 'smooth_quartz',
-  blackstone: 'polished_blackstone', cobbled_deepslate: 'cobbled_deepslate', dark_prismarine: 'dark_prismarine',
-  hardened_clay: 'terracotta', stone_slab: 'smooth_stone', light_weighted: 'gold_block', heavy_weighted: 'iron_block',
+  cobbled_deepslate: 'cobbled_deepslate', dark_prismarine: 'dark_prismarine',
+  hardened_clay: 'terracotta', purpur: 'purpur_block', stone_slab: 'smooth_stone', light_weighted: 'gold_block', heavy_weighted: 'iron_block',
 };
 
 const MISC: Record<string, { top: string; side?: string; bottom?: string }> = {
   bookshelf: { top: 'planks_oak', side: 'bookshelf' }, chiseled_bookshelf: { top: 'planks_oak', side: 'bookshelf' },
   crafting_table: { top: 'crafting_table_top', side: 'crafting_table' }, furnace: { top: 'furnace_top', side: 'furnace' },
-  smoker: { top: 'furnace_top', side: 'furnace' }, dispenser: { top: 'furnace_top', side: 'furnace' }, observer: { top: 'furnace_top', side: 'furnace' },
+  smoker: { top: 'furnace_top', side: 'smoker' }, dispenser: { top: 'furnace_top', side: 'furnace' }, observer: { top: 'furnace_top', side: 'furnace' },
   barrel: { top: 'barrel_top', side: 'barrel' }, chest: { top: 'chest', side: 'chest' }, waxed_oxidized_copper_chest: { top: 'copper_oxidized' },
   waxed_weathered_copper_chest: { top: 'copper_weathered' }, hay_block: { top: 'hay_top', side: 'hay' },
   carved_pumpkin: { top: 'pumpkin_top', side: 'pumpkin_face' }, lit_pumpkin: { top: 'pumpkin_top', side: 'pumpkin_face_lit' },
-  jukebox: { top: 'jukebox_top', side: 'planks_dark_oak' }, noteblock: { top: 'planks_dark_oak' }, loom: { top: 'planks_birch' },
+  jukebox: { top: 'jukebox_top', side: 'planks_dark_oak' }, noteblock: { top: 'note_block' }, loom: { top: 'planks_birch', side: 'loom_side' },
   composter: { top: 'planks_spruce' }, beehive: { top: 'planks_oak' }, bee_nest: { top: 'hay_top', side: 'hay' },
   decorated_pot: { top: 'terracotta' }, flower_pot: { top: 'terracotta' }, cauldron: { top: 'iron_block' }, anvil: { top: 'iron_block' },
   hopper: { top: 'iron_block' }, grindstone: { top: 'stone' }, bell: { top: 'gold_block' }, piston: { top: 'planks_oak', side: 'cobblestone' },
@@ -98,6 +98,15 @@ const MISC: Record<string, { top: string; side?: string; bottom?: string }> = {
   coal_block: { top: 'coal_block' }, redstone_block: { top: 'redstone_block' }, lapis_block: { top: 'lapis_block' },
   scaffolding: { top: 'scaffolding' }, ladder: { top: 'ladder' }, iron_chain: { top: 'chain' },
   waxed_copper_chain: { top: 'chain_copper' }, waxed_oxidized_copper_chain: { top: 'chain_copper_oxidized' },
+  deepslate: { top: 'deepslate_top', side: 'deepslate' }, basalt: { top: 'basalt_top', side: 'basalt' }, polished_basalt: { top: 'basalt_top', side: 'basalt' },
+  purpur_pillar: { top: 'purpur_block', side: 'purpur_pillar' }, quartz_pillar: { top: 'chiseled_quartz', side: 'quartz_pillar' },
+  pumpkin: { top: 'pumpkin_top', side: 'pumpkin_side' }, melon_block: { top: 'melon_top', side: 'melon' },
+  bone_block: { top: 'bone_block_top', side: 'bone_block' }, honeycomb_block: { top: 'honeycomb' }, brown_mushroom_block: { top: 'mushroom_brown' },
+  mushroom_stem: { top: 'mushroom_stem' }, brain_coral_block: { top: 'coral_brain' }, bubble_coral_block: { top: 'coral_bubble' },
+  fire_coral_block: { top: 'coral_fire' }, horn_coral_block: { top: 'coral_horn' }, warped_wart_block: { top: 'warped_wart' },
+  tnt: { top: 'tnt_top', side: 'tnt_side' }, snow_block: { top: 'snow_block' }, pale_moss_block: { top: 'pale_moss' },
+  blast_furnace: { top: 'furnace_top', side: 'blast_furnace' }, cut_copper: { top: 'copper_cut' }, chiseled_copper: { top: 'copper_cut' },
+  sandstone: { top: 'sandstone_top', side: 'sandstone' }, chiseled_quartz_block: { top: 'chiseled_quartz' },
 };
 
 const STONES = new Set([
@@ -107,6 +116,14 @@ const STONES = new Set([
   'nether_bricks', 'red_nether_bricks', 'quartz_block', 'smooth_quartz', 'sandstone', 'red_sandstone', 'dark_prismarine',
   'iron_block', 'gold_block', 'diamond_block', 'emerald_block', 'netherite_block', 'sea_lantern', 'ochre_froglight',
   'pearlescent_froglight', 'verdant_froglight', 'shroomlight', 'glass', 'obsidian', 'terracotta',
+  // yapı modu için eklenenler
+  'mossy_stone_bricks', 'cracked_stone_bricks', 'chiseled_deepslate', 'polished_tuff', 'tuff_bricks', 'chiseled_tuff', 'cut_sandstone',
+  'chiseled_sandstone', 'red_sand', 'gravel', 'clay', 'prismarine', 'prismarine_bricks', 'end_stone', 'end_stone_bricks', 'purpur_block',
+  'quartz_bricks', 'chiseled_quartz', 'resin_bricks', 'resin_block', 'raw_iron_block', 'raw_copper_block', 'amethyst_block', 'netherrack',
+  'soul_sand', 'soul_soil', 'smooth_basalt', 'blackstone', 'glowstone', 'crying_obsidian', 'calcite', 'sculk', 'sponge',
+  'coal_ore', 'iron_ore', 'copper_ore', 'gold_ore', 'redstone_ore', 'lapis_ore', 'diamond_ore', 'emerald_ore',
+  'deepslate_coal_ore', 'deepslate_iron_ore', 'deepslate_copper_ore', 'deepslate_gold_ore', 'deepslate_redstone_ore',
+  'deepslate_lapis_ore', 'deepslate_diamond_ore', 'deepslate_emerald_ore',
 ]);
 
 function c(m: string) { return 'c/' + m; }

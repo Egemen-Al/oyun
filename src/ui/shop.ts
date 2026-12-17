@@ -50,7 +50,7 @@ export class ShopUI {
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       if (e.code === 'KeyB' && !e.repeat) { e.preventDefault(); this.toggle(); }
       else if (e.code === 'Escape' && this.open) this.toggle(false);
-      else if (e.code === 'KeyE' && !e.repeat && !this.open) { e.preventDefault(); this.toggleInv(); }
+      else if (e.code === 'KeyE' && !e.repeat && !this.open && !document.body.classList.contains('yapi-modu')) { e.preventDefault(); this.toggleInv(); }
       else if (e.code === 'Escape' && this.invOpen) this.toggleInv(false);
       else if (e.code === 'KeyR' && !e.repeat && !this.open) this.hand.rot = (this.hand.rot + 1) % 4;
       else if (/^Digit[1-9]$/.test(e.code) && !this.open && !document.body.classList.contains('yapi-modu')) this.select(+e.code.slice(5) - 1);
