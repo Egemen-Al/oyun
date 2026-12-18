@@ -104,7 +104,7 @@ body.dokunmatik-cihaz .magaza-dugme { right: max(12px, env(safe-area-inset-right
 body.dokunmatik-cihaz .yapim-cubuk { width: calc(100vw - 24px); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 196px); }
 body.dokunmatik-cihaz .yapim-tak { left: auto; transform: none; right: max(12px, env(safe-area-inset-right)); top: calc(50% + 20px); bottom: auto; min-width: 96px; }
 @media (orientation: landscape) {
-  body.dokunmatik-cihaz .yapim-cubuk { width: auto; max-width: calc(100vw - 300px); bottom: max(8px, env(safe-area-inset-bottom)); }
+  body.dokunmatik-cihaz .yapim-cubuk { width: auto; max-width: calc(100vw - 340px); bottom: max(8px, env(safe-area-inset-bottom)); }
 }
 body.dokunmatik-cihaz .slot { width: 46px; height: 46px; }
 .yapim-bildirim { position: fixed; z-index: 7; left: 50%; top: 30%; transform: translate(-50%, -8px); padding: 10px 16px; border-radius: 12px; background: #141a2ee6; color: #ffe27a; font: 600 16px system-ui, sans-serif; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }

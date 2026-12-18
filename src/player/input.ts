@@ -25,7 +25,7 @@ export class InputManager {
   private knob?: HTMLDivElement;
 
   constructor(private canvas: HTMLCanvasElement) {
-    this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || (import.meta.env.DEV && location.search.includes('dokunmatik')); // ?dokunmatik: geliştirirken dokunmatik arayüzü dene
     const GAME = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlLeft', 'ControlRight']);
     window.addEventListener('keydown', (e) => {
       const t = e.target as HTMLElement;

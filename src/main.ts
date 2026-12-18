@@ -55,7 +55,7 @@ const world = new WorldView(scene, import.meta.env.BASE_URL);
 world.night = sky.night;
 world.onProgress = (d, t) => { loading.textContent = `Köy yükleniyor… %${Math.round((d / t) * 100)}`; };
 
-const device = { touch: matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window, minSide: Math.min(screen.width, screen.height), dpr: devicePixelRatio };
+const device = { touch: matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || (import.meta.env.DEV && location.search.includes('dokunmatik')), minSide: Math.min(screen.width, screen.height), dpr: devicePixelRatio };
 let settings: Settings;
 let profile: QualityProfile;
 let auto: AutoQuality | null = null;
