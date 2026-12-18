@@ -65,8 +65,8 @@ export class Chat {
       if (e.code === 'KeyT' || e.code === 'Enter') { e.preventDefault(); this.show(); }
     });
     // telefonda oyuna dokununca sohbet kapanır, kontroller geri gelir
-    window.addEventListener('touchstart', (e) => {
-      if (this.open && e.target instanceof HTMLCanvasElement) this.close();
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' && this.open && e.target instanceof HTMLCanvasElement) this.close();
     }, { capture: true });
     opts.transport.onMessage((m) => this.receive(m));
   }

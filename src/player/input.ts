@@ -26,7 +26,7 @@ export class InputManager {
   private knob?: HTMLDivElement;
 
   constructor(private canvas: HTMLCanvasElement) {
-    this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || (import.meta.env.DEV && location.search.includes('dokunmatik')); // ?dokunmatik: geliştirirken dokunmatik arayüzü dene
+    this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || isIPad() || (import.meta.env.DEV && location.search.includes('dokunmatik')); // ?dokunmatik: geliştirirken dokunmatik arayüzü dene
     const GAME = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlLeft', 'ControlRight']);
     window.addEventListener('keydown', (e) => {
       const t = e.target as HTMLElement;
@@ -81,11 +81,11 @@ export class InputManager {
     this.stick = ui.querySelector('.cubuk')!;
     this.knob = ui.querySelector('.topuz')!;
     const jump = ui.querySelector<HTMLButtonElement>('.zipla')!;
-    jump.addEventListener('touchstart', (e) => { e.preventDefault(); if (this.enabled) this.jumpTouch = true; }, { passive: false });
-    jump.addEventListener('touchend', () => { this.jumpTouch = false; });
+    jump.addEventListener('pointerdown', (e) => { e.preventDefault(); if (this.enabled) this.jumpTouch = true; });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) jump.addEventListener(ev, () => { this.jumpTouch = false; });
     this.downBtn = ui.querySelector<HTMLButtonElement>('.alcal')!;
-    this.downBtn.addEventListener('touchstart', (e) => { e.preventDefault(); this.downTouch = true; }, { passive: false });
-    this.downBtn.addEventListener('touchend', () => { this.downTouch = false; });
+    this.downBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); this.downTouch = true; });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave'] as const) this.downBtn.addEventListener(ev, () => { this.downTouch = false; });
 
     const c = this.canvas;
     // Android: ilk dokunuşta tam ekran (adres çubuğu gizlenir). iPhone Safari desteklemez → ana ekrana ekleme ipucu.
@@ -96,7 +96,7 @@ export class InputManager {
       if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
       else el.webkitRequestFullscreen?.();
     };
-    c.addEventListener('touchend', fs);
+    c.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') fs(); });
     if (!standalone && !document.documentElement.requestFullscreen && (/iPhone|iPad/.test(navigator.userAgent) || isIPad())) {
       const tip = document.createElement('div');
       tip.className = 'ipucu';
@@ -104,29 +104,27 @@ export class InputManager {
       tip.querySelector('button')!.addEventListener('click', () => tip.remove());
       document.body.appendChild(tip);
     }
-    c.addEventListener('touchstart', (e) => {
+    // Pointer Events: iPad Safari "masaüstü sitesi" kipinde de gelir (touch olayları orada gizli olabiliyor)
+    const dokunus = (e: PointerEvent) => e.pointerType !== 'mouse';
+    c.addEventListener('pointerdown', (e) => {
+      if (!dokunus(e)) return;
       e.preventDefault();
       if (!this.enabled) return;
-      for (const t of Array.from(e.changedTouches)) {
-        if (t.clientX < innerWidth * 0.4 && this.joy.id < 0) Object.assign(this.joy, { id: t.identifier, x0: t.clientX, y0: t.clientY, dx: 0, dy: 0 });
-        else if (this.look.id < 0) Object.assign(this.look, { id: t.identifier, x: t.clientX, y: t.clientY });
-      }
-    }, { passive: false });
-    c.addEventListener('touchmove', (e) => {
-      e.preventDefault();
-      for (const t of Array.from(e.changedTouches)) {
-        if (t.identifier === this.joy.id) { this.joy.dx = t.clientX - this.joy.x0; this.joy.dy = t.clientY - this.joy.y0; }
-        if (t.identifier === this.look.id) { this.turn((t.clientX - this.look.x) * 0.006, (t.clientY - this.look.y) * 0.006); this.look.x = t.clientX; this.look.y = t.clientY; }
-      }
-    }, { passive: false });
-    const end = (e: TouchEvent) => {
-      for (const t of Array.from(e.changedTouches)) {
-        if (t.identifier === this.joy.id) Object.assign(this.joy, { id: -1, dx: 0, dy: 0 });
-        if (t.identifier === this.look.id) this.look.id = -1;
-      }
+      try { c.setPointerCapture(e.pointerId); } catch { /* yok */ }
+      if (e.clientX < innerWidth * 0.4 && this.joy.id < 0) Object.assign(this.joy, { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 });
+      else if (this.look.id < 0) Object.assign(this.look, { id: e.pointerId, x: e.clientX, y: e.clientY });
+    });
+    c.addEventListener('pointermove', (e) => {
+      if (!dokunus(e)) return;
+      if (e.pointerId === this.joy.id) { this.joy.dx = e.clientX - this.joy.x0; this.joy.dy = e.clientY - this.joy.y0; }
+      if (e.pointerId === this.look.id) { this.turn((e.clientX - this.look.x) * 0.006, (e.clientY - this.look.y) * 0.006); this.look.x = e.clientX; this.look.y = e.clientY; }
+    });
+    const end = (e: PointerEvent) => {
+      if (e.pointerId === this.joy.id) Object.assign(this.joy, { id: -1, dx: 0, dy: 0 });
+      if (e.pointerId === this.look.id) this.look.id = -1;
     };
-    c.addEventListener('touchend', end);
-    c.addEventListener('touchcancel', end);
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
   }
 
   read(): PlayerInput {

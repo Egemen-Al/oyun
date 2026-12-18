@@ -29,7 +29,7 @@ import { RemotePlayers } from './world/remotePlayers';
 import { SesliSohbet } from './net/voice';
 import { mountVoiceButton } from './ui/voiceButton';
 import './style.css';
-import { installCompat } from './compat';
+import { installCompat, isIPad } from './compat';
 
 installCompat();
 
@@ -58,7 +58,7 @@ const world = new WorldView(scene, import.meta.env.BASE_URL);
 world.night = sky.night;
 world.onProgress = (d, t) => { loading.textContent = `Köy yükleniyor… %${Math.round((d / t) * 100)}`; };
 
-const device = { touch: matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || (import.meta.env.DEV && location.search.includes('dokunmatik')), minSide: Math.min(screen.width, screen.height), dpr: devicePixelRatio };
+const device = { touch: matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || isIPad() || (import.meta.env.DEV && location.search.includes('dokunmatik')), minSide: Math.min(screen.width, screen.height), dpr: devicePixelRatio };
 let settings: Settings;
 let profile: QualityProfile;
 let auto: AutoQuality | null = null;

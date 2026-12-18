@@ -39,13 +39,14 @@ export class Portals {
     canvas.addEventListener('click', () => { if (document.pointerLockElement === canvas && this.aimed) this.go(this.aimed); });
     // telefon: kısa dokunuş
     let start: { x: number; y: number; t: number } | null = null;
-    canvas.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; start = { x: t.clientX, y: t.clientY, t: performance.now() }; }, { passive: true });
-    canvas.addEventListener('touchend', (e) => {
-      const t = e.changedTouches[0];
+    canvas.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') start = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    canvas.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse') return;
+      const t = e;
       if (!start || performance.now() - start.t > 300 || Math.hypot(t.clientX - start.x, t.clientY - start.y) > 12) return;
       const p = this.pick((t.clientX / innerWidth) * 2 - 1, -(t.clientY / innerHeight) * 2 + 1);
       if (p) this.go(p);
-    }, { passive: true });
+    });
   }
 
   private pick(nx: number, ny: number): Portal | null {
