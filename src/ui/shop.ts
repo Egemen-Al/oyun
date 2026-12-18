@@ -320,7 +320,7 @@ export class ShopUI {
     const done = this.bm.finished();
     const names = done.map((d) => nameOfSet(d.num));
     p.append(el('p', 'magaza-not', done.length ? `Ortak sıra (bitiş sırasıyla): ${names.join(' → ')}` : 'Henüz biten set yok. Bitenler bitiş sırasıyla ortak sıraya girer.'));
-    p.append(el('p', 'magaza-not', 'Modeller: LDraw resmi model arşivi (CC BY).'));
+    p.append(el('p', 'magaza-not', 'Modeller: LDraw resmi model arşivi (CC BY). Concorde: Florent Faramond (LDraw, CC BY).'));
   }
 
   /** set seçimi ya da ortak/tek geçişinden sonra */
