@@ -160,7 +160,8 @@ world.load().then(async () => {
     const k2 = kanal;
     ses = new SesliSohbet(ben.id, (m) => k2.sesGonder(m));
     kanal.onSes = (m) => void ses?.receive(m);
-    mountVoiceButton(ses, (id) => remote.nameOf(id));
+    // Sesli sohbet düğmesi şimdilik kapalı: bağlantı kuruluyor ama ses duyulmuyor (altyapı yerinde duruyor)
+    void mountVoiceButton;
   }
   if (ben) new Chat({
     touch: input.touch,
