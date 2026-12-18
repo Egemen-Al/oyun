@@ -1,0 +1,60 @@
+# Mağazadan istenen LEGO setlerini LDraw Resmi Model Arşivi'nden (CC BY) indirip oyuna ekler.
+# İstekler Supabase set_istekleri tablosundan okunur (herkese açık anahtarla). Yeni istek yoksa hemen biter.
+name: Set ekle
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: set-ekle
+  cancel-in-progress: false
+jobs:
+  ekle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Yeni istek var mı
+        id: bak
+        run: |
+          node -e "
+          const have = require('./tools/lego/setler.json');
+          fetch('https://khoinykohtbsykntrswi.supabase.co/rest/v1/set_istekleri?select=num', { headers: { apikey: 'sb_publishable_urDR9KF7PYE6nXgqHOtheA_jTFT67Ip' } })
+            .then((r) => r.json()).then((l) => { const n = l.filter((x) => !have[x.num]).length; console.log(n, 'yeni istek'); require('fs').appendFileSync(process.env.GITHUB_OUTPUT, 'yeni=' + n + '\n'); });
+          "
+      - name: LDraw parça kütüphanesi (önbellekte)
+        if: steps.bak.outputs.yeni != '0'
+        uses: actions/cache@v4
+        with:
+          path: ldraw
+          key: ldraw-complete-v1
+      - name: Kütüphaneyi indir
+        if: steps.bak.outputs.yeni != '0'
+        run: |
+          if [ ! -f ldraw/LDConfig.ldr ]; then
+            curl -sSfL -o complete.zip https://library.ldraw.org/library/updates/complete.zip
+            unzip -q complete.zip && rm complete.zip
+          fi
+      - name: Setleri indir ve çevir
+        if: steps.bak.outputs.yeni != '0'
+        run: |
+          node tools/lego/omr.mjs istekler
+          test -s eklenen-setler.txt || { echo "eklenecek set çıkmadı"; exit 0; }
+          node tools/lego/convert.mjs ldraw
+      - name: Kaydet ve yayınla
+        if: steps.bak.outputs.yeni != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s eklenen-setler.txt || exit 0
+          git config user.name "Egemen-Al"
+          git config user.email "156586939+Egemen-Al@users.noreply.github.com"
+          git add tools/lego/setler.json public/lego
+          git commit -m "Mağazadan istenen setler: $(cat eklenen-setler.txt)"
+          git push
+          gh workflow run pages.yml --ref main

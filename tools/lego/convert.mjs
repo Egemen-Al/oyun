@@ -63,7 +63,10 @@ function pack(m) {
   return gzipSync(Buffer.from(buf), { level: 9 });
 }
 
-const manifest = {};
+// Önceki çevirinin parçaları korunur: kaynağı bu makinede olmayan setler (örneğin GitHub işinde) kaybolmaz
+const PARTS_JSON = join(OUT, 'parts.json');
+const manifest = existsSync(PARTS_JSON) ? JSON.parse(readFileSync(PARTS_JSON, 'utf8')) : {};
+const oldShop = existsSync(join(OUT, 'sets.json')) ? JSON.parse(readFileSync(join(OUT, 'sets.json'), 'utf8')) : [];
 let totalBytes = 0;
 const warned = new Set();
 // LDraw açıklamasını (ilk satır) kısa Türkçe ada çevir: "Plate  2 x  4" → "Plaka 2x4"
@@ -113,7 +116,12 @@ for (const [id, name] of Object.entries(BASIC)) if (convertPart(id + '.dat', id,
 const shop = [];
 for (const [num, name] of Object.entries(SETS)) {
   const path = join(SETS_DIR, num + '.mpd');
-  if (!existsSync(path)) { console.warn('set yok:', num); continue; }
+  if (!existsSync(path)) {
+    // kaynağı yok ama daha önce çevrilmiş: olduğu gibi kalsın
+    const prev = oldShop.find((x) => x.num === num);
+    if (prev && existsSync(join(OUT, 'sets', num + '.json'))) { shop.push({ ...prev, name }); continue; }
+    console.warn('set yok:', num); continue;
+  }
   const mpd = parseMpd(readFileSync(path, 'utf8'));
   embedded = new Map([...mpd.files].filter(([k]) => k.endsWith('.dat')).map(([k, v]) => [k, v.join('\n')]));
   const items = expandModel(mpd).filter((it) => convertPart(it.file, partKey(num, it.file, embedded), trName(it.file, it.file.replace(/\.dat$/, ''))));

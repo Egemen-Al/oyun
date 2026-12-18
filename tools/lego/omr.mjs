@@ -5,6 +5,7 @@
 //   node tools/lego/omr.mjs bilgi <num>        setin OMR sayfası, model dosyası ve parça sayısı
 //   node tools/lego/omr.mjs ekle <num> "<Türkçe ad>"
 //                                              model dosyasını ve resmini kaynak/setler'e indirir, setler.json'a ekler
+//   node tools/lego/omr.mjs istekler           mağazadan istenen setleri (Supabase set_istekleri) ekler; eklenenleri yazar
 //   sonra: npm run lego                        bütün setleri oyunun dosyalarına çevirir
 //
 // Yalnızca OMR'deki setler eklenebilir (parça parça, adım adım model gerekiyor). LEGO'nun kendi talimat
@@ -61,7 +62,33 @@ async function katalog() {
   const list = [...all.values()].sort((a, b) => a.num.localeCompare(b.num, 'en', { numeric: true }));
   mkdirSync(dirname(KATALOG), { recursive: true });
   writeFileSync(KATALOG, JSON.stringify(list, null, 1));
+  writePublic(list);
   console.log(`\n${list.length} set → ${KATALOG}`);
+}
+
+/** Mağazadaki arama için küçük liste: [numara, ad, tema, yıl] */
+function writePublic(list) {
+  writeFileSync(join(ROOT, 'public', 'lego', 'omr-katalog.json'), JSON.stringify(list.map((r) => [r.num, r.name, r.theme, r.year])));
+}
+
+const SB_URL = 'https://khoinykohtbsykntrswi.supabase.co';
+const SB_KEY = process.env.SUPABASE_KEY ?? 'sb_publishable_urDR9KF7PYE6nXgqHOtheA_jTFT67Ip';
+
+/** Mağazadan istenip henüz eklenmemiş setleri ekle. Eklenen numaraları döndürür. */
+async function istekler() {
+  const r = await fetch(`${SB_URL}/rest/v1/set_istekleri?select=num,ad&order=created_at`, { headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+  if (!r.ok) throw new Error('istekler okunamadı: ' + r.status);
+  const have = loadSetler();
+  const yeni = (await r.json()).filter((x) => /^\d{1,7}-\d{1,3}$/.test(x.num) && !have[x.num]);
+  if (!yeni.length) { console.log('yeni istek yok'); return []; }
+  if (!existsSync(KATALOG)) await katalog();
+  const eklenen = [];
+  for (const x of yeni) {
+    const ad = String(x.ad).replace(/[\r\n]/g, ' ').slice(0, 60).trim() || x.num;
+    try { await ekle(x.num, ad); eklenen.push(x.num); } catch (e) { console.warn(x.num, 'eklenemedi:', e.message); }
+  }
+  writeFileSync(join(ROOT, 'eklenen-setler.txt'), eklenen.join(' '));
+  return eklenen;
 }
 
 function loadKatalog() {
@@ -125,7 +152,7 @@ async function ekle(num, ad) {
 
 const [cmd, ...args] = process.argv.slice(2);
 if (import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/').replace(/^\//, '')}` || process.argv[1]?.endsWith('omr.mjs')) {
-  const run = { katalog: () => katalog(), ara: () => ara(args), bilgi: () => bilgi(args[0]), ekle: () => ekle(args[0], args.slice(1).join(' ')) }[cmd];
+  const run = { katalog: () => katalog(), istekler: () => istekler(), ara: () => ara(args), bilgi: () => bilgi(args[0]), ekle: () => ekle(args[0], args.slice(1).join(' ')) }[cmd];
   if (!run) { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 11).join('\n')); }
   else Promise.resolve().then(run).catch((e) => { console.error(e.message); process.exit(1); });
 }

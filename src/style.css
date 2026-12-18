@@ -209,3 +209,12 @@ body.yapi-modu .yapim-cevir { display: none; }
 .birlesim-sira i.simdi { background: #ffe27a; color: #1a1d2a; transform: scale(1.15); }
 .hesap-panel .sifirla { display: flex; gap: 6px; flex-wrap: wrap; }
 .hesap-panel .sifirla button { flex: 1; background: #ff9b8a33; border: 1px solid #ff9b8a88; color: #ffe1db; }
+.set-ara { width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid #ffffff33; background: #0c1020; color: #eef3ff; font: 15px system-ui, sans-serif; }
+.arama-sonuc { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.arama-satir { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px; background: #ffffff0d; }
+.arama-satir img { width: 72px; height: 54px; object-fit: contain; background: #fff; border-radius: 6px; flex: none; }
+.arama-bilgi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.arama-bilgi b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arama-bilgi span { font-size: 12px; opacity: .7; }
+.arama-satir button { flex: none; }
+.magaza-liste[hidden] { display: none; }

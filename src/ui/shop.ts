@@ -3,6 +3,8 @@ import type { BuildManager } from '../lego/buildManager';
 import type { LegoView } from '../lego/legoView';
 import type { Hand } from '../lego/hand';
 import { bagParts, type BagLine } from '../lego/sets';
+import { searchSets, setImage, type KatalogSatir } from '../lego/setSearch';
+import { sb } from '../net/supabase';
 
 export interface ShopHooks {
   /** setin başına ışınla */
@@ -33,6 +35,11 @@ export class ShopUI {
   private invPanel = el('div', 'parca-envanter');
   private invOpen = false;
   private invMode: 'parca' | 'torba' = 'parca';
+  // set arama: kutu kalıcı (yazarken odak kaybolmasın), sonuçlar ayrı çizilir
+  private searchIn = el('input', 'set-ara');
+  private searchOut = el('div', 'arama-sonuc');
+  private katalog: KatalogSatir[] | null = null;
+  private istenen = new Map<string, string>();
   private mergeEl = el('div', 'birlesim');
   private mergeT = 0;
   private open = false;
@@ -52,6 +59,15 @@ export class ShopUI {
     this.cevirBtn.addEventListener('click', () => void this.hand.rotateMove());
     document.body.append(this.cevirBtn);
     hand.onMoved = () => this.flash('Set taşındı');
+    this.searchIn.type = 'search';
+    this.searchIn.placeholder = 'Set ara: numara ya da ad (örnek: 10267, noel, porsche)';
+    this.searchIn.setAttribute('aria-label', 'Set ara');
+    this.searchIn.addEventListener('keydown', (e) => e.stopPropagation());
+    this.searchIn.addEventListener('input', () => {
+      this.renderSearch();
+      const g = this.panel.querySelector<HTMLElement>('.magaza-liste');
+      if (g) g.hidden = !!this.searchIn.value.trim();
+    });
     this.mergeEl.hidden = true;
     document.body.append(this.btn, this.panel, this.bar, this.toast, this.hintEl, this.takBtn, this.invPanel, this.mergeEl);
     bm.onMerge = (n, i, total) => this.showMerge(n, i, total);
@@ -165,6 +181,8 @@ export class ShopUI {
     head.append(close);
     p.append(head);
     const nameOfSet = (n: string) => this.bm.shop.find((x) => x.num === n)?.name ?? n;
+    p.append(this.searchIn, this.searchOut);
+    void this.loadSearch();
 
     // ortak yapım: davetler ve benimki
     const ov = this.bm.myOrtak(), invites = this.bm.invites();
@@ -266,6 +284,7 @@ export class ShopUI {
     for (const s of this.bm.shop) {
       const active = !this.bm.isOrtak() && mine?.num === s.num && !mine.doneAt;
       const card = el('div', 'set-kart' + (active ? ' secili' : ''));
+      card.dataset.set = s.num;
       if (s.image) {
         const img = el('img');
         img.src = `${import.meta.env.BASE_URL}lego/${s.image}`;
@@ -296,6 +315,7 @@ export class ShopUI {
       card.append(btns);
       grid.append(card);
     }
+    grid.hidden = !!this.searchIn.value.trim();
     p.append(grid);
     const done = this.bm.finished();
     const names = done.map((d) => nameOfSet(d.num));
@@ -407,6 +427,62 @@ export class ShopUI {
     bar.append(head, prog, row);
     if (j >= 0) this.select(j);
     if (this.invOpen && this.invMode === 'torba') this.renderBags();
+  }
+
+  private async loadSearch() {
+    if (!this.katalog) {
+      this.katalog = await fetch(`${import.meta.env.BASE_URL}lego/omr-katalog.json?v=${__VERI__}`).then((r) => r.json()).catch(() => []);
+    }
+    const { data } = await sb.from('set_istekleri').select('num, ad').then((r) => r, () => ({ data: null }));
+    this.istenen = new Map((data ?? []).map((x: { num: string; ad: string }) => [x.num, x.ad]));
+    this.renderSearch();
+  }
+
+  /** arama sonuçları: resmi, adı, numarası; mağazada varsa seç, yoksa iste */
+  private renderSearch() {
+    const out = this.searchOut;
+    out.replaceChildren();
+    const q = this.searchIn.value.trim();
+    if (!q) return;
+    if (!this.katalog) { out.append(el('p', 'magaza-not', 'Liste yükleniyor…')); return; }
+    const found = searchSets(this.katalog, q);
+    if (!found.length) { out.append(el('p', 'magaza-not', 'Bulunamadı. Yalnızca LDraw arşivinde parça parça modeli olan setler eklenebiliyor.')); return; }
+    for (const [num, name, theme, year] of found) {
+      const inShop = this.bm.shop.find((x) => x.num === num);
+      const row = el('div', 'arama-satir');
+      const img = el('img');
+      img.src = inShop?.image ? `${import.meta.env.BASE_URL}lego/${inShop.image}` : setImage(num);
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => { img.style.visibility = 'hidden'; };
+      const info = el('div', 'arama-bilgi');
+      info.append(el('b', '', inShop?.name ?? name), el('span', '', `${num} · ${theme} · ${year}${inShop ? ` · ${inShop.parts} parça` : ''}`));
+      const b = el('button');
+      if (inShop) {
+        b.textContent = 'Mağazada';
+        b.onclick = () => { this.searchIn.value = ''; this.renderShop(); this.panel.querySelector(`[data-set="${num}"]`)?.scrollIntoView({ block: 'center' }); };
+      } else if (this.istenen.has(num)) {
+        b.textContent = 'Ekleniyor…';
+        b.disabled = true;
+        b.title = 'Birkaç dakika içinde mağazaya gelir';
+      } else {
+        b.textContent = 'Mağazaya ekle';
+        b.onclick = async () => {
+          const ad = prompt(`Mağazada hangi adla görünsün?`, name);
+          if (ad === null) return;
+          b.disabled = true;
+          const { error } = await sb.from('set_istekleri').insert({ num, ad: ad.trim().slice(0, 60) || name });
+          if (error && !/duplicate/i.test(error.message)) { b.disabled = false; this.flash('İstenemedi: ' + (/jwt|auth|permission|policy/i.test(error.message) ? 'giriş yapmış olman gerek' : error.message)); return; }
+          this.istenen.set(num, ad);
+          this.renderSearch();
+          this.flash(`${ad || name} istendi. Birkaç dakika (en çok ~15) içinde mağazaya gelir; sayfayı yenileyince görünür.`);
+        };
+      }
+      row.append(img, info, b);
+      out.append(row);
+    }
+    out.append(el('p', 'magaza-not', 'Setler LDraw Resmi Model Arşivi\'nden (CC BY) gelir. Resimler: Rebrickable.'));
   }
 
   /** ortak sette torba seçimi: biten, başkasının yaptığı, boşta */
