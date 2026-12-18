@@ -3,6 +3,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { sb, type Oyuncu } from './supabase';
 import type { BuildState } from '../lego/sets';
 import type { BlockEdit } from '../world/buildMode';
+import type { SesMesaj } from './voice';
 
 export interface Konum { id: string; x: number; y: number; z: number; yaw: number; uc?: boolean; k?: 'kiz' | 'erkek' }
 export interface Kisi { id: string; ad: string; renk: string }
@@ -21,6 +22,8 @@ export class DunyaKanali {
   onBlok: (e: BlockEdit) => void = () => {};
   /** yönetici haritayı sıfırladı */
   onSifirla: (ne: string) => void = () => {};
+  /** sesli sohbet kurulum mesajı */
+  onSes: (m: SesMesaj) => void = () => {};
 
   constructor(private ben: Oyuncu) {
     this.ch = sb.channel('dunya', { config: { private: true, presence: { key: ben.id }, broadcast: { self: false } } });
@@ -32,6 +35,10 @@ export class DunyaKanali {
       .on('broadcast', { event: 'yapim' }, ({ payload }) => {
         const s = payload as BuildState;
         if (s && s.id !== ben.id && typeof s.num === 'string' && Array.isArray(s.takilan)) this.onYapim(s);
+      })
+      .on('broadcast', { event: 'ses' }, ({ payload }) => {
+        const m = payload as SesMesaj;
+        if (m && typeof m.from === 'string' && m.from !== ben.id && typeof m.t === 'string') this.onSes(m);
       })
       .on('broadcast', { event: 'sifirla' }, ({ payload }) => {
         const ne = (payload as { ne?: unknown })?.ne;
@@ -74,6 +81,10 @@ export class DunyaKanali {
   yapimGonder(s: BuildState) {
     this.yapim = s;
     this.ch.send({ type: 'broadcast', event: 'yapim', payload: s });
+  }
+
+  sesGonder(m: SesMesaj) {
+    this.ch.send({ type: 'broadcast', event: 'ses', payload: m });
   }
 
   sifirlaGonder(ne: string) {

@@ -218,3 +218,9 @@ body.yapi-modu .yapim-cevir { display: none; }
 .arama-bilgi span { font-size: 12px; opacity: .7; }
 .arama-satir button { flex: none; }
 .magaza-liste[hidden] { display: none; }
+.ses-dugme { position: fixed; top: max(12px, env(safe-area-inset-top)); right: calc(max(12px, env(safe-area-inset-right)) + 224px); width: 48px; height: 48px; border-radius: 14px; border: 1px solid #ffffff55; background: #1a2238aa; backdrop-filter: blur(8px); font-size: 22px; cursor: pointer; pointer-events: auto; z-index: 6; filter: grayscale(1); opacity: .85; }
+.ses-dugme.acik { background: #7dffa0; border-color: #7dffa0; filter: none; opacity: 1; }
+.ses-dugme.sessiz { background: #ff9b8a; border-color: #ff9b8a; filter: none; opacity: 1; }
+body.dokunmatik-cihaz .ses-dugme { right: calc(max(12px, env(safe-area-inset-right)) + 56px); top: calc(max(12px, env(safe-area-inset-top)) + 56px); }
+.ses-ipucu { position: fixed; z-index: 7; top: calc(max(12px, env(safe-area-inset-top)) + 60px); left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 12px; background: #141a2ee6; color: #eef3ff; font: 600 14px system-ui, sans-serif; pointer-events: none; max-width: calc(100vw - 24px); text-align: center; }
+.ses-ipucu[hidden] { display: none; }

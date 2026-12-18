@@ -26,6 +26,8 @@ import { mountAccountPanel } from './ui/account';
 import { SupabaseTransport } from './net/chatTransport';
 import { DunyaKanali } from './net/presence';
 import { RemotePlayers } from './world/remotePlayers';
+import { SesliSohbet } from './net/voice';
+import { mountVoiceButton } from './ui/voiceButton';
 import './style.css';
 
 const canvas = document.getElementById('oyun') as HTMLCanvasElement;
@@ -131,6 +133,8 @@ world.load().then(async () => {
   if (input.touch) document.body.classList.add('dokunmatik-cihaz');
   const chatIn = input;
   const remote = new RemotePlayers(scene);
+  let ses: SesliSohbet | null = null;
+  const fwd = new THREE.Vector3();
   let kanal: DunyaKanali | null = null;
   // Yönetici haritayı sıfırlayınca: bu cihazdaki kayıtları da sil, sayfayı yenile
   const haritaSifirlandi = (ne: string) => {
@@ -150,9 +154,13 @@ world.load().then(async () => {
     setKar();
     addEventListener('karakter', setKar);
     kanal.onKatildi = (k) => remote.katildi(k);
-    kanal.onAyrildi = (id) => remote.ayrildi(id);
+    kanal.onAyrildi = (id) => { remote.ayrildi(id); void ses?.receive({ from: id, t: 'hosca' }); };
     kanal.onKonum = (k) => remote.konum(k, performance.now());
     kanal.onSifirla = (ne) => haritaSifirlandi(ne);
+    const k2 = kanal;
+    ses = new SesliSohbet(ben.id, (m) => k2.sesGonder(m));
+    kanal.onSes = (m) => void ses?.receive(m);
+    mountVoiceButton(ses);
   }
   if (ben) new Chat({
     touch: input.touch,
@@ -272,6 +280,11 @@ world.load().then(async () => {
     tickBuild();
     buildMode.update();
     remote.update(dt, now);
+    if (ses?.on) {
+      camera.getWorldDirection(fwd);
+      ses.update({ x: camera.position.x, y: camera.position.y, z: camera.position.z, fx: fwd.x, fy: fwd.y, fz: fwd.z }, (id) => remote.positionOf(id));
+      remote.setSpeaking(ses.speaking());
+    }
     kanal?.konumGonder(now, player.position.x, player.position.y, player.position.z, player.yaw, player.flying);
     world.update(camera);
     renderer.render(scene, camera);

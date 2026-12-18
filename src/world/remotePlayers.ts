@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { makeCharacter, type CharacterRig, type Karakter } from './character';
 import type { Konum, Kisi } from '../net/presence';
 
-interface Uzak { g: THREE.Group; rig: CharacterRig; kind: Karakter; hedef: THREE.Vector3; hedefYaw: number; sonGorulme: number; ilk: boolean; uc: boolean; once: THREE.Vector3 }
+interface Uzak { ses: THREE.Sprite; g: THREE.Group; rig: CharacterRig; kind: Karakter; hedef: THREE.Vector3; hedefYaw: number; sonGorulme: number; ilk: boolean; uc: boolean; once: THREE.Vector3 }
 
 function etiket(ad: string): THREE.Sprite {
   const c = document.createElement('canvas');
@@ -22,6 +22,29 @@ function etiket(ad: string): THREE.Sprite {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
   s.scale.set((w / 64) * 0.35, 0.35, 1);
   s.renderOrder = 10;
+  return s;
+}
+
+/** Konuşurken başın üstünde görünen küçük ses işareti */
+function sesIsareti(): THREE.Sprite {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#7dffa0';
+  g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#10131c';
+  g.fillRect(14, 24, 10, 16);
+  g.beginPath(); g.moveTo(24, 24); g.lineTo(36, 14); g.lineTo(36, 50); g.lineTo(24, 40); g.fill();
+  g.strokeStyle = '#10131c'; g.lineWidth = 4; g.lineCap = 'round';
+  g.beginPath(); g.arc(38, 32, 8, -0.9, 0.9); g.stroke();
+  g.beginPath(); g.arc(38, 32, 15, -0.9, 0.9); g.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  s.scale.set(0.32, 0.32, 1);
+  s.position.y = 2.75;
+  s.renderOrder = 10;
+  s.visible = false;
   return s;
 }
 
@@ -54,8 +77,10 @@ export class RemotePlayers {
       const e = etiket(kisi.ad);
       e.position.y = 2.3;
       g.add(e);
+      const ses = sesIsareti();
+      g.add(ses);
       this.scene.add(g);
-      u = { g, rig, kind, hedef: new THREE.Vector3(), hedefYaw: 0, sonGorulme: now, ilk: true, uc: false, once: new THREE.Vector3() };
+      u = { ses, g, rig, kind, hedef: new THREE.Vector3(), hedefYaw: 0, sonGorulme: now, ilk: true, uc: false, once: new THREE.Vector3() };
       this.uzak.set(k.id, u);
     }
     u.hedef.set(k.x, k.y, k.z);
@@ -64,6 +89,12 @@ export class RemotePlayers {
     u.sonGorulme = now;
     if (u.ilk) { u.g.position.copy(u.hedef); u.once.copy(u.hedef); u.g.rotation.y = k.yaw; u.ilk = false; }
   }
+
+  /** öteki oyuncunun (yumuşatılmış) konumu; sesli sohbette sesin geldiği yer */
+  positionOf(id: string): THREE.Vector3 | null { return this.uzak.get(id)?.g.position ?? null; }
+
+  /** konuşanların başında ses işareti */
+  setSpeaking(ids: Set<string>) { for (const [id, u] of this.uzak) u.ses.visible = ids.has(id); }
 
   update(dt: number, now: number) {
     const a = Math.min(1, dt * 12);
