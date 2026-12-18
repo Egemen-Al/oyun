@@ -78,3 +78,16 @@ export function moveAABB(pos: Vec3, size: Vec3, delta: Vec3, boxesAt: BoxesAt, s
   }
   return { pos: res, onGround, hitHead: r.hitY && delta.y > 0 };
 }
+
+/** Oyuncunun kutusu (ayak ortası pos) herhangi bir çarpışma kutusunun içine giriyor mu */
+export function overlaps(pos: Vec3, size: Vec3, boxesAt: BoxesAt): boolean {
+  const min = { x: pos.x - size.x / 2, y: pos.y, z: pos.z - size.z / 2 };
+  const max = { x: pos.x + size.x / 2, y: pos.y + size.y, z: pos.z + size.z / 2 };
+  for (let bx = Math.floor(min.x); bx <= Math.floor(max.x - EPS); bx++)
+    for (let bz = Math.floor(min.z); bz <= Math.floor(max.z - EPS); bz++)
+      for (let by = Math.floor(min.y) - 1; by <= Math.floor(max.y - EPS); by++)
+        for (const b of boxesAt(bx, by, bz)) {
+          if (max.x > bx + b[0] + 1e-4 && min.x < bx + b[3] - 1e-4 && max.y > by + b[1] + 1e-4 && min.y < by + b[4] - 1e-4 && max.z > bz + b[2] + 1e-4 && min.z < bz + b[5] - 1e-4) return true;
+        }
+  return false;
+}

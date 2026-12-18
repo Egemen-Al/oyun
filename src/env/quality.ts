@@ -19,6 +19,8 @@ export function initialProfile(mode: QualityMode, device: { touch: boolean; minS
     // telefon: gölge ve son işlem kapalı, piksel oranı en fazla 1.5
     return { ...PROFILES.orta, pixelRatio: Math.min(1.5, device.dpr), viewChunks: 8, shadows: false, shadowMapSize: 0 };
   }
+  // tablet: gölgesiz başla (eski iPad'ler zorlanıyor); otomatik kalite hızlıysa sonra yükseltir
+  if (device.touch) return { ...PROFILES.orta, pixelRatio: Math.min(1.5, device.dpr), shadows: false, shadowMapSize: 0 };
   return profileFor('orta');
 }
 

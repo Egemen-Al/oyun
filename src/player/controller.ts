@@ -1,5 +1,5 @@
 // Oyuncu fiziği: yürüme 4.3 b/sn, zıplama 8.4, yerçekimi 28, kutu 0.6x1.8x0.6.
-import { moveAABB, type BoxesAt, type Vec3 } from './collision';
+import { moveAABB, overlaps, type BoxesAt, type Vec3 } from './collision';
 
 export interface PlayerInput { moveX: number; moveZ: number; jump: boolean; down: boolean; sprint: boolean; yaw: number; pitch: number }
 
@@ -71,6 +71,7 @@ export class PlayerController {
     }
 
     const before = this.position;
+    this.unstick(dt, Math.hypot(tx, tz));
     const r = moveAABB(this.position, SIZE, { x: wx * dt, y: this.velocityY * dt, z: wz * dt }, this.opts.boxesAt, this.onGround);
     this.position = r.pos;
     // duvara çarpınca o yöndeki hız sıfırlanır (süzülürken duvara yapışıp kaymasın)
@@ -82,6 +83,30 @@ export class PlayerController {
     if (r.onGround || r.hitHead) this.velocityY = r.onGround ? 0 : Math.min(0, this.velocityY);
 
     if (this.position.y < this.opts.minY) this.respawn();
+  }
+
+  private stuck = 0;
+  private lastPos: Vec3 | null = null;
+  /** Bir şeyin içinde sıkışıp kaldıysa (yürümek istiyor ama yerinden kımıldamıyor) yukarıdaki ilk boş yere çıkar */
+  private unstick(dt: number, want: number) {
+    const p = this.position, l = this.lastPos;
+    const moved = l ? Math.hypot(p.x - l.x, p.z - l.z) : 1;
+    this.lastPos = { ...p };
+    if (this.flying || want < 1 || moved > want * dt * 0.05) { this.stuck = 0; return; }
+    this.stuck += dt;
+    if (this.stuck < 1.2) return;
+    this.stuck = 0;
+    if (!overlaps(p, SIZE, this.opts.boxesAt) && !this.boxedIn()) return;
+    for (let up = 1; up <= 30; up++) {
+      const q = { x: p.x, y: Math.floor(p.y) + up, z: p.z };
+      if (!overlaps(q, SIZE, this.opts.boxesAt)) { this.teleport(q); return; }
+    }
+    this.respawn();
+  }
+  /** dört yanı da kapalı mı */
+  private boxedIn() {
+    const p = this.position;
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dz]) => overlaps({ x: p.x + dx * 0.3, y: p.y + 0.05, z: p.z + dz * 0.3 }, SIZE, this.opts.boxesAt));
   }
 
   teleport(to: Vec3) {
