@@ -10,7 +10,6 @@ import { FpsMeter } from './ui/fps';
 import { runBench } from './bench';
 import { Beams } from './env/beams';
 import { LegoView } from './lego/legoView';
-import { showcase } from './lego/showcase';
 import { Portals } from './ui/portals';
 import { BagLabels } from './lego/bagLabels';
 import { BuildManager } from './lego/buildManager';
@@ -123,7 +122,7 @@ world.load().then(async () => {
   // LEGO parçaları köyden sonra gelir, yükleme beklenmez
   const lv = new LegoView(scene, renderer, import.meta.env.BASE_URL, sky.night);
   lv.setQuality(profile.standardMaterial, profile.shadows);
-  const legoReady = lv.load().then(() => { lego = lv; return lv.build(showcase(lv.parts)); });
+  const legoReady = lv.load().then(() => { lego = lv; return lv.build([]); });
   legoReady.catch((e) => console.warn('LEGO yüklenemedi', e));
   input = new InputManager(canvas);
   input.sensitivity = settings.sensitivity;
@@ -206,7 +205,7 @@ world.load().then(async () => {
   let builds: BuildManager | null = null;
   let tickBuild = () => {};
   legoReady.then(async () => {
-    const bm = new BuildManager(lv, import.meta.env.BASE_URL, ben?.id ?? 'yerel', (s) => kanal?.yapimGonder(s), showcase(lv.parts), ben ? supabaseBuildStore : null, ben?.ad ?? '');
+    const bm = new BuildManager(lv, import.meta.env.BASE_URL, ben?.id ?? 'yerel', (s) => kanal?.yapimGonder(s), [], ben ? supabaseBuildStore : null, ben?.ad ?? '');
     if (kanal) kanal.onYapim = (s) => bm.receive(s);
     const labels = new BagLabels(scene);
     bm.onLabels = (l) => labels.set(l);
