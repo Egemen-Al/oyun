@@ -9,7 +9,7 @@ const KEY = 'kis-ayarlar';
 const DEFAULTS: Settings = { day: 'otomatik', snow: 'hafif', quality: 'otomatik', showFps: false, sensitivity: 1, fov: 75 };
 const RANGES = { sensitivity: [0.2, 3, 0.1], fov: [60, 100, 1] } as const;
 const num = (v: unknown, k: keyof typeof RANGES) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(RANGES[k][1], Math.max(RANGES[k][0], v)) : DEFAULTS[k]);
-const DAY: DayMode[] = ['gece', 'gündüz', 'otomatik'];
+const DAY: DayMode[] = ['gece', 'gündoğumu', 'gündüz', 'günbatımı', 'otomatik'];
 const SNOW: SnowLevel[] = ['kapalı', 'hafif', 'yoğun'];
 const QUALITY: QualityMode[] = ['otomatik', 'düşük', 'orta', 'yüksek'];
 
@@ -37,7 +37,7 @@ const SLIDERS: { key: 'sensitivity' | 'fov'; title: string; fmt: (v: number) => 
 ];
 
 const GROUPS: { key: keyof Settings; title: string; options: [string, string][] }[] = [
-  { key: 'day', title: 'Gün', options: [['gece', 'Gece'], ['gündüz', 'Gündüz'], ['otomatik', 'Otomatik']] },
+  { key: 'day', title: 'Gün', options: [['gündoğumu', 'Gündoğumu'], ['gündüz', 'Gündüz'], ['günbatımı', 'Günbatımı'], ['gece', 'Gece'], ['otomatik', 'Otomatik']] },
   { key: 'snow', title: 'Kar', options: [['kapalı', 'Kapalı'], ['hafif', 'Hafif'], ['yoğun', 'Yoğun']] },
   { key: 'quality', title: 'Grafik', options: [['otomatik', 'Otomatik'], ['düşük', 'Düşük'], ['orta', 'Orta'], ['yüksek', 'Yüksek']] },
   { key: 'showFps', title: 'FPS', options: [['false', 'Gizle'], ['true', 'Göster']] },

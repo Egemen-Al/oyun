@@ -13,6 +13,14 @@ export interface Origin { x: number; y: number; z: number; r: number }
 export interface BuildState {
   id: string; num: string; takilan: number[]; origin: Origin | null; doneAt: number;
   bitenler?: { num: string; at: number; origin: Origin }[];
+  /** birlikte yapılan set (bu oyuncunun payı) */
+  ortak?: import('./ortak').Ortak | null;
+  /** şu an hangisine parça takıyor */
+  aktif?: 'tek' | 'ortak';
+  /** bitmiş setlerin taşınması (herkesinki): k = setin anahtarı, t = zaman; en yenisi geçerli */
+  tasima?: { k: string; o: Origin; t: number }[];
+  /** oyuncunun adı (öteki oyuncu çevrimdışıyken de görünsün) */
+  ad?: string;
 }
 
 /** İçinde takılmamış parça kalan ilk torba; set bittiyse -1 */

@@ -23,7 +23,7 @@ export class Hand {
   private outline: THREE.LineSegments;
   hit: CastHit | null = null;
   /** taşıma: setin kapladığı kutu (kök 0'dayken) ve dönüşü */
-  moving: { key: 'now' | number; num: string; r: number; box: number[] | null } | null = null;
+  moving: { num: string; r: number; box: number[] | null; done: (o: Origin) => Promise<void> } | null = null;
   onMoved: () => void = () => {};
   private moveOrigin: Origin | null = null;
   private moveBox: THREE.LineSegments;
@@ -55,7 +55,7 @@ export class Hand {
   hidden = false;
 
   update(camera: THREE.Camera) {
-    const hs = this.selected && !this.hidden && this.bm.mySet() && !this.bm.mine()?.doneAt ? this.selected : null;
+    const hs = this.selected && !this.hidden && !this.moving && this.bm.mySet() && !this.bm.activeFinished() ? this.selected : null;
     this.lv.setHeld(camera, hs?.part ?? null, hs?.color ?? 0);
     const o = camera.getWorldPosition(new THREE.Vector3());
     const d = camera.getWorldDirection(new THREE.Vector3());
@@ -74,30 +74,33 @@ export class Hand {
     if (this.moving && !this.hidden) {
       this.lv.setGhost('el', null); this.lv.setGhost('hedef', null);
       const m = this.moving, b = m.box;
-      const up = hit && hit.normal[1] === 1;
-      const at = up ? { x: snapStud(hit!.point[0]), y: hit!.point[1], z: snapStud(hit!.point[2]) } : null;
-      const inside = at && at.x > BUILD_AREA.x0 && at.x < BUILD_AREA.x1 && at.z > BUILD_AREA.z0 && at.z < BUILD_AREA.z1;
-      if (!b || !at || !inside) { this.hint = 'Taşımak için LEGO alanında yere bak · Esc: vazgeç'; return; }
-      const o: Origin = { x: at.x - (b[0] + b[3]) / 2, y: at.y - b[1], z: at.z - (b[2] + b[5]) / 2, r: m.r };
-      this.moveBox.position.set(o.x + b[0], o.y + b[1], o.z + b[2]);
+      // yere ya da bir şeyin üstüne bakıyorsan oraya oturur; değilse havada, baktığın yönde durur
+      const up = hit && hit.normal[1] === 1 && hit.t < 14;
+      const dist = Math.min(hit ? hit.t - 0.4 : 7, 7);
+      const p = up ? hit!.point : [o.x + d.x * dist, o.y + d.y * dist, o.z + d.z * dist];
+      const at = { x: snapStud(p[0]), y: up ? p[1] : Math.round(p[1] * 8) / 8, z: snapStud(p[2]) };
+      const inside = at.x > BUILD_AREA.x0 && at.x < BUILD_AREA.x1 && at.z > BUILD_AREA.z0 && at.z < BUILD_AREA.z1;
+      if (!b || !inside) { this.hint = 'LEGO alanının içine bak · Esc: vazgeç'; return; }
+      const org: Origin = { x: at.x - (b[0] + b[3]) / 2, y: at.y - b[1], z: at.z - (b[2] + b[5]) / 2, r: m.r };
+      this.moveBox.position.set(org.x + b[0], org.y + b[1], org.z + b[2]);
       this.moveBox.scale.set(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
       this.moveBox.visible = true;
-      this.moveOrigin = o;
+      this.moveOrigin = org;
       this.canPlace = true;
-      this.hint = 'Tıkla: seti buraya taşı · R: çevir · Esc: vazgeç';
+      this.hint = up ? 'Tıkla: buraya koy · R: çevir · Esc: vazgeç' : 'Havada · Tıkla: buraya koy · R: çevir · Esc: vazgeç';
       return;
     }
     if (this.hidden) { this.lv.setGhost('el', null); this.lv.setGhost('hedef', null); return; }
     this.firstOrigin = null;
-    const s = this.bm.mine(), set = this.bm.mySet();
+    const set = this.bm.mySet();
     const sel = this.selected;
-    const idx = sel && set && !s?.doneAt ? this.bm.target(sel.part, sel.color) : -1;
+    const idx = sel && set && !this.bm.activeFinished() ? this.bm.target(sel.part, sel.color) : -1;
     this.placeIdx = idx;
-    if (idx < 0 || !s) { this.lv.setGhost('el', null); this.lv.setGhost('hedef', null); return; }
+    if (idx < 0) { this.lv.setGhost('el', null); this.lv.setGhost('hedef', null); return; }
     const up = hit && hit.normal[1] === 1;
     const at = hit && up ? { x: snapStud(hit.point[0]), y: hit.point[1], z: snapStud(hit.point[2]) } : null;
 
-    if (!s.origin) {
+    if (this.bm.needsOrigin()) {
       this.lv.setGhost('hedef', null);
       const inside = at && at.x > BUILD_AREA.x0 && at.x < BUILD_AREA.x1 && at.z > BUILD_AREA.z0 && at.z < BUILD_AREA.z1;
       if (!at || !inside) { this.lv.setGhost('el', null); this.hint = 'Setini kurmak istediğin yere, LEGO alanında yere bak'; return; }
@@ -129,7 +132,7 @@ export class Hand {
       if (!this.moveOrigin) return false;
       const m = this.moving;
       this.moving = null;
-      void this.bm.moveTo(m.key, this.moveOrigin).then(() => this.onMoved());
+      void m.done(this.moveOrigin).then(() => this.onMoved());
       return true;
     }
     if (!this.canPlace || this.placeIdx < 0) return false;

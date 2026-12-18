@@ -180,3 +180,30 @@ body.dokunmatik-cihaz .magaza-panel { top: calc(max(12px, env(safe-area-inset-to
 .setlerim-satir button.tehlike { background: #ff9b8a; }
 .yapim-cevir { position: fixed; z-index: 6; right: max(12px, env(safe-area-inset-right)); top: calc(50% + 84px); min-width: 84px; min-height: 48px; border: 0; border-radius: 14px; background: #ffe27a; color: #1a1d2a; font: 700 16px system-ui, sans-serif; pointer-events: auto; }
 .yapim-cevir[hidden] { display: none; }
+/* Telefon yatay: Kır/Koy ve LEGO Tak/Çevir zıplama düğmesinin solunda, alt çubuğun üstünde; 🧱 düğmesiyle çakışmaz */
+@media (orientation: landscape) {
+  body.dokunmatik-cihaz .blok-dokunma { top: auto; right: calc(max(28px, env(safe-area-inset-right)) + 84px); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); flex-direction: column-reverse; gap: 8px; }
+  body.dokunmatik-cihaz .blok-dokunma button { min-width: 72px; min-height: 48px; font-size: 16px; }
+  body.dokunmatik-cihaz .yapim-tak { top: auto; right: calc(max(28px, env(safe-area-inset-right)) + 84px); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px); min-width: 88px; min-height: 48px; }
+  body.dokunmatik-cihaz .yapim-cevir { top: auto; right: calc(max(28px, env(safe-area-inset-right)) + 84px); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 120px); min-width: 88px; }
+}
+body.yapi-modu .yapim-cevir { display: none; }
+/* ortak yapım */
+.setlerim.ortak { border: 1px solid #7dd3ff66; }
+.kart-dugmeler { display: flex; gap: 6px; }
+.kart-dugmeler button { flex: 1; white-space: nowrap; font-size: 12px; padding-left: 4px; padding-right: 4px; }
+.kart-dugmeler .birlikte { background: #7dd3ff; color: #0f1a2b; }
+.parca-envanter.torbalar { max-width: 560px; }
+.torba-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; padding: 4px; max-height: 60vh; overflow-y: auto; }
+.torba-izgara .torba { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 72px; padding: 8px 4px; border-radius: 12px; border: 2px solid #ffffff33; background: #ffffff12; color: #eef3ff; font: 12px system-ui, sans-serif; cursor: pointer; }
+.torba-izgara .torba b { font-size: 24px; }
+.torba-izgara .torba.bitti { background: #2f9e4433; border-color: #2f9e44; cursor: default; }
+.torba-izgara .torba.benim { background: #ffe27a33; border-color: #ffe27a; }
+.torba-izgara .torba.baskasi { background: #7dd3ff22; border-color: #7dd3ff88; cursor: not-allowed; }
+.torba-izgara .torba:disabled { opacity: .85; }
+.birlesim { position: fixed; z-index: 8; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 64px); transform: translateX(-50%); padding: 10px 16px; border-radius: 14px; background: #141a2ee6; color: #eef3ff; font: 600 15px system-ui, sans-serif; text-align: center; box-shadow: 0 8px 24px #0006; pointer-events: none; max-width: calc(100vw - 24px); }
+.birlesim[hidden] { display: none; }
+.birlesim-sira { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.birlesim-sira i { font-style: normal; min-width: 28px; height: 28px; line-height: 28px; border-radius: 8px; background: #ffffff1a; }
+.birlesim-sira i.tamam { background: #2f9e44; }
+.birlesim-sira i.simdi { background: #ffe27a; color: #1a1d2a; transform: scale(1.15); }

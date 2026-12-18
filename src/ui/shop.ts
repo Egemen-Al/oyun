@@ -32,6 +32,9 @@ export class ShopUI {
   private cevirBtn = el('button', 'yapim-cevir', '⟳ Çevir');
   private invPanel = el('div', 'parca-envanter');
   private invOpen = false;
+  private invMode: 'parca' | 'torba' = 'parca';
+  private mergeEl = el('div', 'birlesim');
+  private mergeT = 0;
   private open = false;
   private lastBag = -2;
   private lines: BagLine[] = [];
@@ -49,7 +52,9 @@ export class ShopUI {
     this.cevirBtn.addEventListener('click', () => void this.hand.rotateMove());
     document.body.append(this.cevirBtn);
     hand.onMoved = () => this.flash('Set taşındı');
-    document.body.append(this.btn, this.panel, this.bar, this.toast, this.hintEl, this.takBtn, this.invPanel);
+    this.mergeEl.hidden = true;
+    document.body.append(this.btn, this.panel, this.bar, this.toast, this.hintEl, this.takBtn, this.invPanel, this.mergeEl);
+    bm.onMerge = (n, i, total) => this.showMerge(n, i, total);
     window.addEventListener('keydown', (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
@@ -85,12 +90,15 @@ export class ShopUI {
     this.cevirBtn.hidden = !(this.hooks.touch && h.moving);
   }
 
-  toggleInv(force?: boolean) {
+  toggleInv(force?: boolean, mode: 'parca' | 'torba' = 'parca') {
     const set = this.bm.mySet();
-    this.invOpen = (force ?? !this.invOpen) && !!set;
+    const same = this.invOpen && this.invMode === mode;
+    this.invOpen = (force ?? !same) && !!set;
+    this.invMode = mode;
     this.invPanel.hidden = !this.invOpen;
+    this.invPanel.classList.toggle('torbalar', mode === 'torba');
     this.hand.hidden = this.invOpen || this.open || document.body.classList.contains('yapi-modu');
-    if (this.invOpen) this.renderInv();
+    if (this.invOpen) { if (mode === 'torba') this.renderBags(); else this.renderInv(); }
     this.hooks.setOpen(this.invOpen);
   }
 
@@ -150,27 +158,77 @@ export class ShopUI {
     const p = this.panel;
     p.replaceChildren();
     const head = el('div', 'magaza-baslik');
-    head.append(el('b', '', 'LEGO Mağazası'), el('span', '', 'Bir set seç. İlk parçayı nereye koyarsan set orada kurulur; sonra her parçayı eline alıp sarı gösterilen yerine takarsın.'));
+    head.append(el('b', '', 'LEGO Mağazası'), el('span', '', 'Bir set seç: tek başına ya da birlikte. Birlikte yaparken torbaları paylaşırsınız; hepsi bitince set kendiliğinden birleşir.'));
     const close = el('button', 'kapat', '✕');
     close.setAttribute('aria-label', 'Kapat');
     close.onclick = () => this.toggle(false);
     head.append(close);
     p.append(head);
+    const nameOfSet = (n: string) => this.bm.shop.find((x) => x.num === n)?.name ?? n;
+
+    // ortak yapım: davetler ve benimki
+    const ov = this.bm.myOrtak(), invites = this.bm.invites();
+    if (ov || invites.length) {
+      const box = el('div', 'setlerim ortak');
+      box.append(el('b', '', 'Birlikte yapım'));
+      for (const v of invites) {
+        const row = el('div', 'setlerim-satir');
+        row.append(el('span', '', `${this.bm.nameOf(v.kur)} birlikte yapmak için başlattı: ${nameOfSet(v.num)} · ${v.done.size} parça takıldı`));
+        const j = el('button', '', 'Katıl');
+        j.onclick = async () => {
+          if (ov && !ov.merged && !confirm('Şu anki ortak setinden ayrılıp buna katılırsın. Olur mu?')) return;
+          await this.bm.join(v);
+          this.afterSwitch(`${nameOfSet(v.num)}: katıldın, ${this.bm.bag() + 1}. torba senin`);
+        };
+        row.append(j);
+        box.append(row);
+      }
+      if (ov) {
+        const set = this.bm.ortakSet();
+        const row = el('div', 'setlerim-satir');
+        const who = ov.members.map((m) => this.bm.nameOf(m)).join(' ve ');
+        row.append(el('span', '', `${nameOfSet(ov.num)} · ${who} · ${ov.merged ? 'birleşti 🎉' : `${ov.done.size}/${set?.parts ?? '?'} parça`}`));
+        if (!ov.merged) {
+          if (!this.bm.isOrtak()) {
+            const go = el('button', '', 'Devam et');
+            go.onclick = () => { this.bm.setActive('ortak'); this.afterSwitch('Ortak sete döndün'); };
+            row.append(go);
+          }
+          const tb = el('button', '', 'Torbalar');
+          tb.onclick = () => { this.toggle(false); if (!this.bm.isOrtak()) this.bm.setActive('ortak'); this.toggleInv(true, 'torba'); };
+          row.append(tb);
+        }
+        const leave = el('button', 'tehlike', ov.merged ? 'Sil' : 'Ayrıl');
+        leave.onclick = async () => {
+          const sil = !!ov.merged || confirm('Ortak set herkesten silinsin mi?\nTamam: herkesten sil · İptal: yalnızca sen ayrıl');
+          if (ov.merged && !confirm(`${nameOfSet(ov.num)} herkesten silinsin mi?`)) return;
+          await this.bm.leaveOrtak(sil);
+          this.hand.selected = null;
+          this.renderShop(); this.renderBar();
+          this.flash(sil ? 'Ortak set silindi' : 'Ortak setten ayrıldın');
+        };
+        row.append(leave);
+        box.append(row);
+      }
+      p.append(box);
+    }
+
     const builds = this.bm.myBuilds();
     if (builds.length) {
       const box = el('div', 'setlerim');
       box.append(el('b', '', 'Setlerim'));
       for (const b of builds) {
-        const name = this.bm.shop.find((x) => x.num === b.num)?.name ?? b.num;
+        const name = nameOfSet(b.num);
         const row = el('div', 'setlerim-satir');
         row.append(el('span', '', b.done ? `${name} · bitti` : `${name} · ${b.placed}/${b.parts} parça`));
+        if (b.key === 'now' && !b.done && this.bm.isOrtak()) {
+          const go = el('button', '', 'Devam et');
+          go.onclick = () => { this.bm.setActive('tek'); this.afterSwitch(`${name}: kaldığın yerden`); };
+          row.append(go);
+        }
         if (b.origin) {
           const mv = el('button', '', 'Taşı');
-          mv.onclick = async () => {
-            this.hand.moving = { key: b.key, num: b.num, r: b.origin!.r, box: await this.bm.bounds(b.num, b.origin!.r) };
-            this.toggle(false);
-            this.flash('Yeni yere bak ve tıkla · R çevirir');
-          };
+          mv.onclick = () => this.startMove(b.num, b.origin!.r, (o) => this.bm.moveTo(b.key, o));
           row.append(mv);
         }
         const del = el('button', 'tehlike', b.done ? 'Sil' : 'İptal et');
@@ -186,10 +244,27 @@ export class ShopUI {
       }
       p.append(box);
     }
+
+    // başkalarının ve ortak bitmiş setler: taşınabilir
+    const others = this.bm.worldBuilds().filter((w) => !w.mine || w.ortak);
+    if (others.length) {
+      const box = el('div', 'setlerim');
+      box.append(el('b', '', 'Dünyadaki öteki setler'));
+      for (const w of others) {
+        const row = el('div', 'setlerim-satir');
+        row.append(el('span', '', `${nameOfSet(w.num)} · ${w.ortak ? 'ortak' : this.bm.nameOf(w.id)}`));
+        const mv = el('button', '', 'Taşı');
+        mv.onclick = () => this.startMove(w.num, w.origin.r, (o) => this.bm.moveWorld(w.k, o));
+        row.append(mv);
+        box.append(row);
+      }
+      p.append(box);
+    }
+
     const grid = el('div', 'magaza-liste');
     const mine = this.bm.mine();
     for (const s of this.bm.shop) {
-      const active = mine?.num === s.num && !mine.doneAt;
+      const active = !this.bm.isOrtak() && mine?.num === s.num && !mine.doneAt;
       const card = el('div', 'set-kart' + (active ? ' secili' : ''));
       if (s.image) {
         const img = el('img');
@@ -199,26 +274,49 @@ export class ShopUI {
         card.append(img);
       }
       card.append(el('b', '', s.name), el('span', '', `${s.num} · ${s.parts} parça · ${s.bags} torba`));
-      const b = el('button', '', active ? 'Yapıyorsun' : 'Seç');
+      const btns = el('div', 'kart-dugmeler');
+      const b = el('button', '', active ? 'Yapıyorsun' : 'Tek başıma');
       b.onclick = async () => {
         if (active) { this.toggle(false); return; }
-        if (mine && !mine.doneAt && mine.takilan.length > 0 && !confirm('Yarım kalan setin silinsin mi?')) return;
+        if (mine && mine.num && !mine.doneAt && mine.takilan.length > 0 && !confirm('Yarım kalan setin silinsin mi?')) return;
         await this.bm.choose(s.num);
-        this.hand.selected = null;
         this.hand.rot = 0;
-        this.lastBag = -2;
-        this.toggle(false);
-        this.renderBar();
-        this.flash(`${s.name}: 1. torba açıldı`);
+        this.afterSwitch(`${s.name}: 1. torba açıldı`);
       };
-      card.append(b);
+      const t = el('button', 'birlikte', 'Birlikte');
+      t.title = 'Öteki oyuncuyla birlikte yap: torbaları paylaşırsınız';
+      t.onclick = async () => {
+        if (ov && !ov.merged && !confirm('Şu anki ortak setinden ayrılıp yenisini başlatırsın. Olur mu?')) return;
+        this.startMove(s.num, 0, async (o) => {
+          await this.bm.startOrtak(s.num, o);
+          this.afterSwitch(`${s.name}: birlikte yapım başladı. 1. torba senin; öteki oyuncu mağazadan katılabilir.`);
+        }, 'Birlikte yapılacak setin yerini seç: tıkla');
+      };
+      btns.append(b, t);
+      card.append(btns);
       grid.append(card);
     }
     p.append(grid);
     const done = this.bm.finished();
-    const names = done.map((d) => this.bm.shop.find((x) => x.num === d.num)?.name ?? d.num);
+    const names = done.map((d) => nameOfSet(d.num));
     p.append(el('p', 'magaza-not', done.length ? `Ortak sıra (bitiş sırasıyla): ${names.join(' → ')}` : 'Henüz biten set yok. Bitenler bitiş sırasıyla ortak sıraya girer.'));
     p.append(el('p', 'magaza-not', 'Modeller: LDraw resmi model arşivi (CC BY).'));
+  }
+
+  /** set seçimi ya da ortak/tek geçişinden sonra */
+  private afterSwitch(msg: string) {
+    this.hand.selected = null;
+    this.lastBag = -2;
+    this.toggle(false);
+    this.renderBar();
+    this.flash(msg);
+  }
+
+  /** taşıma (ya da ortak setin yerini seçme): yeşil kutuyla yer gösterilir */
+  private async startMove(num: string, r: number, done: (o: import('../lego/sets').Origin) => Promise<void>, msg = 'Yeni yere bak ve tıkla · R çevirir · havaya da koyabilirsin') {
+    this.hand.moving = { num, r, box: await this.bm.bounds(num, r), done };
+    this.toggle(false);
+    this.flash(msg);
   }
 
   private flash(t: string) {
@@ -236,33 +334,55 @@ export class ShopUI {
     this.lines = [];
     if (!s || !set) { bar.hidden = true; this.hand.selected = null; return; }
     bar.hidden = false;
-    if (s.doneAt) {
-      bar.append(el('div', 'cubuk-baslik', `${set.name} bitti! 🎉 Mağazadan yeni set seçebilirsin.`));
+    const ortak = this.bm.isOrtak();
+    if (this.bm.activeFinished()) {
+      bar.append(el('div', 'cubuk-baslik', `${set.name} ${ortak ? 'birleşti' : 'bitti'}! 🎉 Mağazadan yeni set seçebilirsin.`));
       if (this.lastBag !== -1) this.flash(`${set.name} tamamlandı`);
       this.lastBag = -1;
       this.hand.selected = null;
       return;
     }
+    let bag = this.bm.bag();
+    if (ortak && bag < 0) {
+      // torbam bitti: boştaki sıradakine geç
+      const prev = this.bm.mine()?.ortak?.torba ?? -1;
+      bag = this.bm.autoNextBag();
+      if (bag >= 0 && prev >= 0 && prev !== bag) this.flash(`${prev + 1}. torba bitti → ${bag + 1}. torbaya geçtin`);
+    }
     const done = this.bm.done();
-    const bag = this.bm.bag();
-    if (this.lastBag >= 0 && bag > this.lastBag) this.flash(`${bag + 1}. torba açıldı`);
+    if (!ortak && this.lastBag >= 0 && bag > this.lastBag) this.flash(`${bag + 1}. torba açıldı`);
     this.lastBag = bag;
     const head = el('div', 'cubuk-baslik');
-    head.append(el('b', '', set.name), el('span', '', ` · Torba ${bag + 1}/${set.bags.length} · ${done.size}/${set.parts}`));
+    const bagsDone = set.bags.filter((b) => { for (let i = b.from; i < b.to; i++) if (!done.has(i)) return false; return true; }).length;
+    head.append(el('b', '', (ortak ? '👥 ' : '') + set.name), el('span', '', ortak
+      ? ` · ${bag >= 0 ? `Torba ${bag + 1}` : 'torba yok'} · ${bagsDone}/${set.bags.length} torba bitti`
+      : ` · Torba ${bag + 1}/${set.bags.length} · ${done.size}/${set.parts}`));
+    if (ortak) {
+      const tb = el('button', 'cubuk-envanter', 'Torbalar');
+      tb.style.marginLeft = 'auto';
+      tb.onclick = (e) => { e.stopPropagation(); this.toggleInv(true, 'torba'); };
+      head.append(tb);
+    }
     const inv = el('button', 'cubuk-envanter', this.hooks.touch ? 'Parçalar' : 'Parçalar (E)');
-    inv.style.marginLeft = 'auto';
+    inv.style.marginLeft = ortak ? '6px' : 'auto';
     inv.onclick = (e) => { e.stopPropagation(); this.toggleInv(); };
     head.append(inv);
-    if (s.origin) {
-      const go = el('button', 'cubuk-git', 'Setime git');
+    const origin = this.bm.activeOrigin();
+    if (origin) {
+      const go = el('button', 'cubuk-git', ortak ? 'Torbama git' : 'Setime git');
       go.style.marginLeft = '6px';
-      go.onclick = () => this.hooks.goTo(s.origin!);
+      go.onclick = () => this.hooks.goTo(origin);
       head.append(go);
     }
     const prog = el('div', 'env-cubuk');
     const fill = el('i');
     fill.style.width = `${(100 * done.size) / set.parts}%`;
     prog.append(fill);
+    if (bag < 0) {
+      bar.append(head, prog, el('div', 'cubuk-baslik', 'Boşta torba kalmadı: öteki oyuncu son torbaları yapıyor. Bitince set birleşecek.'));
+      this.hand.selected = null;
+      return;
+    }
     this.lines = bagParts(set, bag, done);
     // seçili parça bittiyse sıradakine geç
     let j = this.selIndex();
@@ -286,5 +406,46 @@ export class ShopUI {
     });
     bar.append(head, prog, row);
     if (j >= 0) this.select(j);
+    if (this.invOpen && this.invMode === 'torba') this.renderBags();
+  }
+
+  /** ortak sette torba seçimi: biten, başkasının yaptığı, boşta */
+  private renderBags() {
+    const p = this.invPanel, set = this.bm.ortakSet(), v = this.bm.myOrtak();
+    p.replaceChildren();
+    if (!set || !v) return;
+    const head = el('div', 'magaza-baslik');
+    head.append(el('b', '', `${set.name} · torbalar`), el('span', '', 'Boştaki bir torbayı seç. Biten torbanın üstünde numarası yazar; hepsi bitince set sırayla birleşir.'));
+    const close = el('button', 'kapat', '✕');
+    close.onclick = () => this.toggleInv(false);
+    head.append(close);
+    const grid = el('div', 'torba-izgara');
+    const myBag = this.bm.mine()?.ortak?.torba ?? -1;
+    set.bags.forEach((b, k) => {
+      let n = 0;
+      for (let i = b.from; i < b.to; i++) if (v.done.has(i)) n++;
+      const total = b.to - b.from, complete = n === total, who = v.claims.get(k);
+      const cls = complete ? 'bitti' : k === myBag ? 'benim' : who ? 'baskasi' : 'bos';
+      const btn = el('button', 'torba ' + cls);
+      btn.append(el('b', '', String(k + 1)), el('span', '', complete ? 'bitti' : k === myBag ? `senin · ${n}/${total}` : who ? `${this.bm.nameOf(who)} · ${n}/${total}` : `${n}/${total}`));
+      btn.disabled = complete || (!!who && who !== this.bm.me);
+      btn.onclick = () => {
+        if (this.bm.chooseBag(k)) { this.toggleInv(false); this.flash(`${k + 1}. torbayı aldın`); }
+      };
+      grid.append(btn);
+    });
+    p.append(head, grid);
+  }
+
+  /** birleşme gösterisi: ekranda torbaların sırası */
+  showMerge(name: string, i: number, n: number) {
+    const o = this.mergeEl;
+    o.hidden = false;
+    o.replaceChildren(el('b', '', i >= n ? `${name} birleşti! 🎉` : `${name} birleşiyor…`));
+    const row = el('div', 'birlesim-sira');
+    for (let k = 0; k < n; k++) row.append(el('i', k < i ? 'tamam' : k === i ? 'simdi' : '', String(k + 1)));
+    o.append(row);
+    clearTimeout(this.mergeT);
+    if (i >= n) this.mergeT = window.setTimeout(() => (o.hidden = true), 4000);
   }
 }

@@ -12,6 +12,7 @@ import { Beams } from './env/beams';
 import { LegoView } from './lego/legoView';
 import { showcase } from './lego/showcase';
 import { Portals } from './ui/portals';
+import { BagLabels } from './lego/bagLabels';
 import { BuildManager } from './lego/buildManager';
 import { ShopUI } from './ui/shop';
 import { Hand } from './lego/hand';
@@ -194,8 +195,10 @@ world.load().then(async () => {
   let builds: BuildManager | null = null;
   let tickBuild = () => {};
   legoReady.then(async () => {
-    const bm = new BuildManager(lv, import.meta.env.BASE_URL, ben?.id ?? 'yerel', (s) => kanal?.yapimGonder(s), showcase(lv.parts), ben ? supabaseBuildStore : null);
+    const bm = new BuildManager(lv, import.meta.env.BASE_URL, ben?.id ?? 'yerel', (s) => kanal?.yapimGonder(s), showcase(lv.parts), ben ? supabaseBuildStore : null, ben?.ad ?? '');
     if (kanal) kanal.onYapim = (s) => bm.receive(s);
+    const labels = new BagLabels(scene);
+    bm.onLabels = (l) => labels.set(l);
     await bm.init();
     builds = bm;
     const hand = new Hand(scene, lv, bm, world.boxesAt);

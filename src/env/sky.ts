@@ -1,7 +1,7 @@
 // Gökyüzü, güneş/ay ışığı, sis ve İstanbul saatine göre gece/gündüz.
 import * as THREE from 'three';
 
-export type DayMode = 'gece' | 'gündüz' | 'otomatik';
+export type DayMode = 'gece' | 'gündüz' | 'gündoğumu' | 'günbatımı' | 'otomatik';
 
 const FMT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 
@@ -16,11 +16,22 @@ const smooth = (t: number) => { const x = Math.max(0, Math.min(1, t)); return x 
 export function sunFactor(mode: DayMode, now: Date): number {
   if (mode === 'gece') return 0;
   if (mode === 'gündüz') return 1;
-  const h = istanbulHour(now);
+  const h = modeHour(mode, now);
   if (h < 7 || h >= 17) return 0;
   if (h < 8) return smooth(h - 7);
   if (h >= 16) return 1 - smooth(h - 16);
   return 1;
+}
+
+/** Seçilen kipe göre saat: gün doğumu ve batımında güneş ufukta, gök turuncu */
+export function modeHour(mode: DayMode, now: Date): number {
+  switch (mode) {
+    case 'gündüz': return 12;
+    case 'gece': return 23;
+    case 'gündoğumu': return 7.55;
+    case 'günbatımı': return 16.45;
+    default: return istanbulHour(now);
+  }
 }
 
 /** Kışın İstanbul: güneş ~07:30 doğar, ~16:30 batar, öğlen güneyde alçak bir yayda durur */
@@ -112,7 +123,7 @@ export class Sky {
   update(now: Date, camera: THREE.Camera) {
     if (this.testHour !== null) { const h = this.testHour; now = new Date(Date.UTC(2026, 11, 17, Math.floor(h) - 3, Math.round((h % 1) * 60))); }
     this.dome.position.copy(camera.position);
-    const hour = this.mode === 'gündüz' ? 12 : this.mode === 'gece' ? 23 : istanbulHour(now);
+    const hour = modeHour(this.mode, now);
     const sd = sunDirection(hour), md = moonDirection(hour);
     this.uniforms.sunDir.value.set(...sd);
     this.uniforms.moonDir.value.set(...md);

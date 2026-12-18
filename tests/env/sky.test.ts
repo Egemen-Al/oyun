@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { istanbulHour, sunFactor, sunDirection, moonDirection } from '../../src/env/sky';
+import { istanbulHour, modeHour, sunFactor, sunDirection, moonDirection } from '../../src/env/sky';
 
 describe('gökyüzü saati', () => {
   it('İstanbul saatine göre gün', () => {
@@ -16,6 +16,17 @@ describe('gökyüzü saati', () => {
     const d = new Date('2026-12-17T20:00:00Z');
     expect(sunFactor('gece', d)).toBe(0);
     expect(sunFactor('gündüz', d)).toBe(1);
+  });
+  it('gün doğumu ve batımı: gece saatinde de güneş ufukta, ışık yarı yarıya', () => {
+    const d = new Date('2026-12-17T20:00:00Z'); // 23:00
+    for (const m of ['gündoğumu', 'günbatımı'] as const) {
+      const f = sunFactor(m, d);
+      expect(f).toBeGreaterThan(0.3);
+      expect(f).toBeLessThan(0.7);
+      expect(Math.abs(sunDirection(modeHour(m, d))[1])).toBeLessThan(0.1);
+    }
+    expect(sunDirection(modeHour('gündoğumu', d))[0]).toBeGreaterThan(0); // doğuda
+    expect(sunDirection(modeHour('günbatımı', d))[0]).toBeLessThan(0); // batıda
   });
 });
 
