@@ -19,6 +19,8 @@ export class DunyaKanali {
   private yapim: BuildState | null = null;
   /** yapı modu: konulan/kırılan blok */
   onBlok: (e: BlockEdit) => void = () => {};
+  /** yönetici haritayı sıfırladı */
+  onSifirla: (ne: string) => void = () => {};
 
   constructor(private ben: Oyuncu) {
     this.ch = sb.channel('dunya', { config: { private: true, presence: { key: ben.id }, broadcast: { self: false } } });
@@ -30,6 +32,10 @@ export class DunyaKanali {
       .on('broadcast', { event: 'yapim' }, ({ payload }) => {
         const s = payload as BuildState;
         if (s && s.id !== ben.id && typeof s.num === 'string' && Array.isArray(s.takilan)) this.onYapim(s);
+      })
+      .on('broadcast', { event: 'sifirla' }, ({ payload }) => {
+        const ne = (payload as { ne?: unknown })?.ne;
+        if (ne === 'lego' || ne === 'blok' || ne === 'hepsi') this.onSifirla(ne);
       })
       .on('broadcast', { event: 'blok' }, ({ payload }) => {
         const e = payload as BlockEdit;
@@ -68,6 +74,10 @@ export class DunyaKanali {
   yapimGonder(s: BuildState) {
     this.yapim = s;
     this.ch.send({ type: 'broadcast', event: 'yapim', payload: s });
+  }
+
+  sifirlaGonder(ne: string) {
+    return this.ch.send({ type: 'broadcast', event: 'sifirla', payload: { ne } });
   }
 
   blokGonder(e: BlockEdit) {

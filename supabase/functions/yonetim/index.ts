@@ -79,5 +79,25 @@ Deno.serve(async (req) => {
     const { error } = await admin.auth.admin.deleteUser(String(body.id));
     return error ? json({ hata: error.message }, 400) : json({ tamam: true });
   }
+  if (islem === 'sifirla') {
+    // Haritayı sıfırla: 'lego' bütün LEGO yapımlarını, 'blok' yapı modundaki bütün blokları, 'hepsi' ikisini.
+    const ne = String(body.ne ?? '');
+    if (!['lego', 'blok', 'hepsi'].includes(ne)) return json({ hata: 'Neyi sıfırlayacağımı seç.' }, 400);
+    const t = Date.now();
+    if (ne === 'lego' || ne === 'hepsi') {
+      const { data: rows, error } = await admin.from('yapimlar').select('oyuncu');
+      if (error) return json({ hata: error.message }, 400);
+      for (const r of rows ?? []) {
+        const durum = { id: r.oyuncu, num: '', takilan: [], origin: null, doneAt: 0, bitenler: [], sifir: t };
+        const { error: e } = await admin.from('yapimlar').update({ durum, guncel: new Date(t).toISOString() }).eq('oyuncu', r.oyuncu);
+        if (e) return json({ hata: e.message }, 400);
+      }
+    }
+    if (ne === 'blok' || ne === 'hepsi') {
+      const { error } = await admin.from('bloklar').delete().gte('x', -2147483648);
+      if (error) return json({ hata: error.message }, 400);
+    }
+    return json({ tamam: true, sifir: t });
+  }
   return json({ hata: 'Bilinmeyen işlem' }, 400);
 });

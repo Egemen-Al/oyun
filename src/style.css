@@ -207,3 +207,5 @@ body.yapi-modu .yapim-cevir { display: none; }
 .birlesim-sira i { font-style: normal; min-width: 28px; height: 28px; line-height: 28px; border-radius: 8px; background: #ffffff1a; }
 .birlesim-sira i.tamam { background: #2f9e44; }
 .birlesim-sira i.simdi { background: #ffe27a; color: #1a1d2a; transform: scale(1.15); }
+.hesap-panel .sifirla { display: flex; gap: 6px; flex-wrap: wrap; }
+.hesap-panel .sifirla button { flex: 1; background: #ff9b8a33; border: 1px solid #ff9b8a88; color: #ffe1db; }

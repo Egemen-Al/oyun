@@ -51,7 +51,7 @@ export class BuildManager {
     for (const r of (await this.store?.loadAll().catch(() => [])) ?? []) {
       if (r.num !== '' && !this.shop.some((x) => x.num === r.num)) continue;
       const cur = this.states.get(r.id);
-      if (r.id === this.me && cur && score(cur) > score(r)) continue;
+      if (r.id === this.me && cur && (r.sifir ?? 0) <= (cur.sifir ?? 0) && score(cur) > score(r)) continue;
       this.states.set(r.id, r);
     }
     // eski birleşmeler yeniden oynatılmasın

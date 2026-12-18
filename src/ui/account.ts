@@ -33,6 +33,12 @@ export function mountAccountPanel(ben: Oyuncu) {
           <input name="sifre" placeholder="Şifresi (en az 6)" minlength="6" required autocomplete="off">
           <button type="submit">Ekle</button>
         </form>
+        <h3>Haritayı sıfırla</h3>
+        <div class="sifirla">
+          <button data-i="sifirla" data-ne="lego">LEGO'lar</button>
+          <button data-i="sifirla" data-ne="blok">Bloklar</button>
+          <button data-i="sifirla" data-ne="hepsi">İkisi de</button>
+        </div>
         <p class="hesap-mesaj" role="status">${esc(mesaj)}</p>` : '')
       + '<button class="cikis" data-i="cikis">Çıkış yap</button>';
   };
@@ -54,6 +60,16 @@ export function mountAccountPanel(ben: Oyuncu) {
     if (!b || !i) return;
     if (i === 'cikis') { await sb.auth.signOut(); location.reload(); return; }
     if (i === 'karakter') { localStorage.setItem('karakter', b.dataset.v!); dispatchEvent(new Event('karakter')); render(); return; }
+    if (i === 'sifirla') {
+      const ne = b.dataset.ne!;
+      const ad = ne === 'lego' ? 'Haritadaki bütün LEGO setleri (herkesin, yarım ve biten)' : ne === 'blok' ? 'Yapı modunda konan ve kırılan bütün bloklar' : 'Bütün LEGO setleri ve bütün blok değişiklikleri';
+      if (!confirm(`${ad} silinecek. Harita ilk hâline döner. Geri alınamaz. Emin misin?`)) return;
+      mesaj = 'Sıfırlanıyor…'; render();
+      const r = await yonetim({ islem: 'sifirla', ne });
+      if (r.hata) { mesaj = r.hata; render(); return; }
+      dispatchEvent(new CustomEvent('harita-sifirlandi', { detail: ne }));
+      return;
+    }
     const o = liste.find((x) => x.id === b.dataset.id);
     if (!o) return;
     if (i === 'sifre') {

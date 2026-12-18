@@ -19,6 +19,8 @@ export interface BuildState {
   aktif?: 'tek' | 'ortak';
   /** bitmiş setlerin taşınması (herkesinki): k = setin anahtarı, t = zaman; en yenisi geçerli */
   tasima?: { k: string; o: Origin; t: number }[];
+  /** yönetici haritayı sıfırladığında yazılan zaman: daha eski yerel kayıt geçersiz */
+  sifir?: number;
   /** oyuncunun adı (öteki oyuncu çevrimdışıyken de görünsün) */
   ad?: string;
 }

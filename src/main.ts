@@ -133,6 +133,16 @@ world.load().then(async () => {
   const chatIn = input;
   const remote = new RemotePlayers(scene);
   let kanal: DunyaKanali | null = null;
+  // Yönetici haritayı sıfırlayınca: bu cihazdaki kayıtları da sil, sayfayı yenile
+  const haritaSifirlandi = (ne: string) => {
+    if (ne !== 'blok') for (const k of Object.keys(localStorage)) if (k.startsWith('lego-yapim2-')) localStorage.removeItem(k);
+    if (ne !== 'lego') localStorage.removeItem('bloklar-yerel');
+    setTimeout(() => location.reload(), 300);
+  };
+  addEventListener('harita-sifirlandi', (e) => {
+    const ne = (e as CustomEvent<string>).detail;
+    void Promise.resolve(kanal?.sifirlaGonder(ne)).finally(() => haritaSifirlandi(ne));
+  });
   if (ben) {
     mountAccountPanel(ben);
     kanal = new DunyaKanali(ben);
@@ -143,6 +153,7 @@ world.load().then(async () => {
     kanal.onKatildi = (k) => remote.katildi(k);
     kanal.onAyrildi = (id) => remote.ayrildi(id);
     kanal.onKonum = (k) => remote.konum(k, performance.now());
+    kanal.onSifirla = (ne) => haritaSifirlandi(ne);
   }
   if (ben) new Chat({
     touch: input.touch,
