@@ -1,7 +1,7 @@
 // Sesli sohbet düğmesi: kapalı → (dokun) mikrofon açık → (dokun) sessiz → (dokun) açık. Uzun bas / sağ tık: sohbetten çık.
 import type { SesliSohbet } from '../net/voice';
 
-export function mountVoiceButton(ses: SesliSohbet) {
+export function mountVoiceButton(ses: SesliSohbet, nameOf: (id: string) => string = (id) => id.slice(0, 6)) {
   const b = document.createElement('button');
   b.className = 'ses-dugme';
   const tip = document.createElement('div');
@@ -9,7 +9,7 @@ export function mountVoiceButton(ses: SesliSohbet) {
   tip.hidden = true;
   document.body.append(b, tip);
   let tipT = 0;
-  const say = (t: string) => { tip.textContent = t; tip.hidden = false; clearTimeout(tipT); tipT = window.setTimeout(() => (tip.hidden = true), 3500); };
+  const say = (t: string, ms = 3500) => { tip.textContent = t; tip.hidden = false; clearTimeout(tipT); tipT = window.setTimeout(() => (tip.hidden = true), ms); };
   const render = () => {
     b.classList.toggle('acik', ses.on && !ses.muted);
     b.classList.toggle('sessiz', ses.on && ses.muted);
@@ -24,12 +24,17 @@ export function mountVoiceButton(ses: SesliSohbet) {
   b.addEventListener('click', async (e) => {
     e.stopPropagation();
     if (!ses.on) {
-      try { await ses.start(); say('Sesli sohbet açık: birbirinize yaklaştıkça sesiniz artar'); }
+      try {
+        await ses.start();
+        say('Sesli sohbet açık: birbirinize yaklaştıkça sesiniz artar');
+        setTimeout(async () => { if (ses.on) say((await ses.status(nameOf)).join('\n'), 8000); }, 6000);
+      }
       catch { say('Mikrofon izni verilmedi. Tarayıcıda bu site için mikrofona izin ver.'); }
       return;
     }
     ses.setMuted(!ses.muted);
-    say(ses.muted ? 'Mikrofonun kapalı (öbürlerini duymaya devam edersin)' : 'Mikrofonun açık');
+    const durum = await ses.status(nameOf);
+    say((ses.muted ? 'Mikrofonun kapalı (öbürlerini duymaya devam edersin)' : 'Mikrofonun açık') + '\n' + durum.join('\n'), 8000);
   });
   b.addEventListener('contextmenu', (e) => { e.preventDefault(); leave(); });
   let hold = 0;

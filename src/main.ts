@@ -160,7 +160,7 @@ world.load().then(async () => {
     const k2 = kanal;
     ses = new SesliSohbet(ben.id, (m) => k2.sesGonder(m));
     kanal.onSes = (m) => void ses?.receive(m);
-    mountVoiceButton(ses);
+    mountVoiceButton(ses, (id) => remote.nameOf(id));
   }
   if (ben) new Chat({
     touch: input.touch,

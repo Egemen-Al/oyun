@@ -66,6 +66,32 @@ export class SesliSohbet {
     this.onChange();
   }
 
+  /** Durum özeti: kimle, hangi aşamada; sorun ararken ekranda gösterilir */
+  async status(nameOf: (id: string) => string): Promise<string[]> {
+    const out: string[] = [];
+    for (const [id, p] of this.peers) {
+      const st = p.pc.connectionState, ice = p.pc.iceConnectionState;
+      let yol = '', gelen = 0;
+      try {
+        const stats = await p.pc.getStats();
+        let pair = null as { localCandidateId?: string; remoteCandidateId?: string } | null;
+        const cands = new Map<string, { candidateType?: string }>();
+        stats.forEach((r) => {
+          if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r;
+          if (r.type === 'local-candidate' || r.type === 'remote-candidate') cands.set(r.id, r);
+          if (r.type === 'inbound-rtp' && r.kind === 'audio') gelen = r.bytesReceived ?? 0;
+        });
+        if (pair) yol = `${cands.get(pair.localCandidateId!)?.candidateType ?? '?'}→${cands.get(pair.remoteCandidateId!)?.candidateType ?? '?'}`;
+      } catch { /* yok */ }
+      const ad = nameOf(id);
+      if (st === 'connected') out.push(`${ad}: bağlı ✓ (${yol}, ${Math.round(gelen / 1024)} KB ses geldi${p.panner ? '' : ', ses henüz çalınmıyor'})`);
+      else if (st === 'failed' || ice === 'failed') out.push(`${ad}: bağlantı kurulamadı ✗ (ağ engelliyor olabilir)`);
+      else out.push(`${ad}: bağlanıyor… (${p.pc.signalingState}, ${ice})`);
+    }
+    if (!out.length) out.push(this.on ? 'Sohbette başka kimse yok. Öteki kişi de 🎙 düğmesine basmalı.' : 'Sohbete katılmadın.');
+    return out;
+  }
+
   /** kaç kişiyle bağlı */
   connected(): number {
     let n = 0;

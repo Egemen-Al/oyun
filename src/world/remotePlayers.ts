@@ -90,6 +90,9 @@ export class RemotePlayers {
     if (u.ilk) { u.g.position.copy(u.hedef); u.once.copy(u.hedef); u.g.rotation.y = k.yaw; u.ilk = false; }
   }
 
+  /** oyuncunun adı (sesli sohbet durumunda) */
+  nameOf(id: string): string { return this.kisiler.get(id)?.ad ?? 'Öteki'; }
+
   /** öteki oyuncunun (yumuşatılmış) konumu; sesli sohbette sesin geldiği yer */
   positionOf(id: string): THREE.Vector3 | null { return this.uzak.get(id)?.g.position ?? null; }
 
