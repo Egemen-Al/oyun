@@ -180,7 +180,14 @@ export function meshChunk(c: ChunkData, n: Neighbors, palette: BlockDef[], atlas
           [connects(x, y, z + 1), [0.5 - a, 0, 0.5 + r, 0.5 + a, h, 1]],
           [connects(x, y, z - 1), [0.5 - a, 0, 0, 0.5 + a, h, 0.5 - r]],
         ];
-        for (const [on, box] of bars) if (on) emitBox(x, y, z, d.shape === 'fence' ? [box[0], 0.375, box[2], box[3], 0.9375, box[5]] : box, d, id, false);
+        for (const [on, box] of bars) {
+          if (!on) continue;
+          if (d.shape === 'fence') {
+            // çit: iki ince yatay çıta, arası boş
+            emitBox(x, y, z, [box[0], 0.375, box[2], box[3], 0.5625, box[5]], d, id, false);
+            emitBox(x, y, z, [box[0], 0.75, box[2], box[3], 0.9375, box[5]], d, id, false);
+          } else emitBox(x, y, z, box, d, id, false);
+        }
         break;
       }
       case 'door': emitBox(x, y, z, [0, 0, 0, 1, 1, 0.1875], d, id, false); break;
