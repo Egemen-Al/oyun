@@ -1,5 +1,6 @@
 // LEGO parçalarını parlak plastik olarak çizer. Her (parça, renk, ayrıntı) için tek InstancedMesh.
 import * as THREE from 'three';
+import { gunzip } from '../gunzip';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { decodePart, LDU, type PartData } from './partData';
 import { CellBoxes, placementBox, matrixBox } from './collide';
@@ -10,11 +11,6 @@ export interface PartInfo { name: string; tris: number; trisLo: number; box: num
 /** x,y,z blok. m yoksa: parçanın altı y'de, rotY ile döner. m varsa: x,y,z setin kökü, m 3x3+öteleme (LDU, Y yukarı) */
 export interface Placement { part: string; color: number; x: number; y: number; z: number; rotY?: number; m?: number[]; ghost?: boolean; next?: boolean }
 
-async function gunzip(buf: ArrayBuffer): Promise<ArrayBuffer> {
-  const b = new Uint8Array(buf);
-  if (b.length < 2 || b[0] !== 0x1f || b[1] !== 0x8b) return buf; // geliştirme sunucusu açmış olabilir
-  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-}
 
 export class LegoView {
   readonly group = new THREE.Group();

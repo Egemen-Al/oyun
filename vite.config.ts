@@ -12,6 +12,8 @@ export default defineConfig({
   base: './',
   define: { __VERI__: JSON.stringify(VERI) },
   build: {
+    // eski iPad'ler (iPadOS 15) de açabilsin
+    target: ['es2020', 'safari15'],
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       input: {

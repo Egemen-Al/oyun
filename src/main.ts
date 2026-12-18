@@ -29,6 +29,9 @@ import { RemotePlayers } from './world/remotePlayers';
 import { SesliSohbet } from './net/voice';
 import { mountVoiceButton } from './ui/voiceButton';
 import './style.css';
+import { installCompat } from './compat';
+
+installCompat();
 
 const canvas = document.getElementById('oyun') as HTMLCanvasElement;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });

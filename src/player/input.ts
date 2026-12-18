@@ -1,3 +1,4 @@
+import { isIPad } from '../compat';
 // Klavye + fare (pointer lock) ve dokunmatik (sol joystick, sağ bakış, zıplama düğmesi).
 import type { PlayerInput } from './controller';
 import { MouseFilter, DoubleTap } from './mouse';
@@ -96,7 +97,7 @@ export class InputManager {
       else el.webkitRequestFullscreen?.();
     };
     c.addEventListener('touchend', fs);
-    if (!standalone && !document.documentElement.requestFullscreen && /iPhone|iPad/.test(navigator.userAgent)) {
+    if (!standalone && !document.documentElement.requestFullscreen && (/iPhone|iPad/.test(navigator.userAgent) || isIPad())) {
       const tip = document.createElement('div');
       tip.className = 'ipucu';
       tip.innerHTML = 'Tam ekran için: paylaş düğmesi → <b>Ana Ekrana Ekle</b>, sonra simgeden aç. <button aria-label="Kapat">✕</button>';
