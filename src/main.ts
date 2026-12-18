@@ -166,7 +166,7 @@ world.load().then(async () => {
     // Sesli sohbet düğmesi şimdilik kapalı: bağlantı kuruluyor ama ses duyulmuyor (altyapı yerinde duruyor)
     void mountVoiceButton;
   }
-  if (ben) new Chat({
+  const chat = ben ? new Chat({
     touch: input.touch,
     name: () => ben.ad,
     transport: new SupabaseTransport(),
@@ -174,7 +174,32 @@ world.load().then(async () => {
       chatIn.setEnabled(!open);
       if (!open && !chatIn.touch) chatIn.lock();
     },
-  });
+  }) : null;
+  if (kanal && chat) {
+    // "oyuna katıldı / ayrıldı" duyuruları. Açılışta zaten içeride olanlar için duyuru yok;
+    // bağlantı kısa kopup geri gelince yanlış "ayrıldı" çıkmasın diye ayrılış 6 sn bekletilir.
+    const basla = performance.now();
+    const icerde = new Map<string, string>();
+    const gidiyor = new Map<string, number>();
+    const katil = kanal.onKatildi, ayril = kanal.onAyrildi;
+    kanal.onKatildi = (k) => {
+      katil(k);
+      const bekleyen = gidiyor.get(k.id);
+      if (bekleyen) { clearTimeout(bekleyen); gidiyor.delete(k.id); return; }
+      if (!icerde.has(k.id) && performance.now() - basla > 4000) chat.system(`${k.ad} oyuna katıldı`);
+      icerde.set(k.id, k.ad);
+    };
+    kanal.onAyrildi = (id) => {
+      ayril(id);
+      if (gidiyor.has(id)) return;
+      gidiyor.set(id, window.setTimeout(() => {
+        gidiyor.delete(id);
+        const ad = icerde.get(id);
+        icerde.delete(id);
+        if (ad) chat.system(`${ad} oyundan ayrıldı`);
+      }, 6000));
+    };
+  }
   const cross = document.createElement('div');
   cross.className = 'nisangah';
   cross.innerHTML = '<svg viewBox="0 0 26 26" width="26" height="26"><g stroke="#111" stroke-width="3" stroke-linecap="round"><path d="M13 3v6M13 17v6M3 13h6M17 13h6"/></g></svg>';

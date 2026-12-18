@@ -30,6 +30,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #151a2e; fon
 .sohbet-liste { display: flex; flex-direction: column; gap: 2px; max-height: 40vh; overflow-y: auto; }
 .sohbet-satir { background: #0008; padding: 3px 8px; border-radius: 4px; text-shadow: 0 1px 1px #000; overflow-wrap: anywhere; animation: sohbet-sol 1.5s ease forwards; animation-play-state: running; }
 .sohbet.acik .sohbet-satir { animation: none; }
+.sohbet-satir.sistem { color: #ffe36b; }
 .sohbet b { color: #bfe2ff; font-weight: 600; }
 @keyframes sohbet-sol { from { opacity: 1 } to { opacity: 0 } }
 .sohbet-form { display: none; }

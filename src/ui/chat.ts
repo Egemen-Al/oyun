@@ -90,8 +90,14 @@ export class Chat {
     this.renderAll();
   }
 
+  /** Sistem duyurusu (ör. "Ayşe oyuna katıldı"): yalnız bu ekranda, sarı yazıyla */
+  system(text: string) {
+    this.receive({ id: 'sys-' + Date.now() + Math.random(), name: '', text, at: Date.now() });
+  }
+
   private receive(m: ChatMsg) {
-    if (!this.log.add({ ...m, name: cleanText(String(m.name)).slice(0, 24) || 'Biri', text: cleanText(String(m.text)) })) return;
+    const sys = m.id.startsWith('sys-');
+    if (!this.log.add({ ...m, name: sys ? '' : cleanText(String(m.name)).slice(0, 24) || 'Biri', text: cleanText(String(m.text)) })) return;
     this.renderAll();
   }
 
@@ -101,9 +107,14 @@ export class Chat {
     this.list.replaceChildren(...items.map((m) => {
       const row = document.createElement('div');
       row.className = 'sohbet-satir';
-      const who = document.createElement('b');
-      who.textContent = m.name + ': ';
-      row.append(who, document.createTextNode(m.text));
+      if (m.id.startsWith('sys-')) {
+        row.classList.add('sistem');
+        row.textContent = m.text;
+      } else {
+        const who = document.createElement('b');
+        who.textContent = m.name + ': ';
+        row.append(who, document.createTextNode(m.text));
+      }
       if (!this.open) row.style.animationDelay = `${Math.max(0, SHOW_MS - (now - m.at) - 1500)}ms`;
       return row;
     }));
