@@ -9,8 +9,9 @@ export class InputManager {
   /** ayarlardan gelen bakış hassasiyeti çarpanı */
   sensitivity = 1;
   private keys = new Set<string>();
-  private joy = { id: -1, x0: 0, y0: 0, dx: 0, dy: 0 };
-  private look = { id: -1, x: 0, y: 0 };
+  // Kimlik yokken null: iPad Safari dokunuşlara eksi sayılı kimlik verebiliyor, -1 ile 'boş' ayırt edilemez
+  private joy = { id: null as number | null, x0: 0, y0: 0, dx: 0, dy: 0 };
+  private look = { id: null as number | null, x: 0, y: 0 };
   private jumpTouch = false;
   private downTouch = false;
   /** main her karede oyuncunun uçup uçmadığını yazar (Shift uçarken alçalır) */
@@ -64,8 +65,8 @@ export class InputManager {
     this.keys.clear();
     this.wSprint = false;
     this.jumpTouch = this.downTouch = false;
-    Object.assign(this.joy, { id: -1, dx: 0, dy: 0 });
-    this.look.id = -1;
+    Object.assign(this.joy, { id: null, dx: 0, dy: 0 });
+    this.look.id = null;
   }
 
   private turn(dx: number, dy: number) {
@@ -111,8 +112,8 @@ export class InputManager {
       e.preventDefault();
       if (!this.enabled) return;
       try { c.setPointerCapture(e.pointerId); } catch { /* yok */ }
-      if (e.clientX < innerWidth * 0.4 && this.joy.id < 0) Object.assign(this.joy, { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 });
-      else if (this.look.id < 0) Object.assign(this.look, { id: e.pointerId, x: e.clientX, y: e.clientY });
+      if (e.clientX < innerWidth * 0.4 && this.joy.id === null) Object.assign(this.joy, { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 });
+      else if (this.look.id === null) Object.assign(this.look, { id: e.pointerId, x: e.clientX, y: e.clientY });
     });
     c.addEventListener('pointermove', (e) => {
       if (!dokunus(e)) return;
@@ -120,8 +121,8 @@ export class InputManager {
       if (e.pointerId === this.look.id) { this.turn((e.clientX - this.look.x) * 0.006, (e.clientY - this.look.y) * 0.006); this.look.x = e.clientX; this.look.y = e.clientY; }
     });
     const end = (e: PointerEvent) => {
-      if (e.pointerId === this.joy.id) Object.assign(this.joy, { id: -1, dx: 0, dy: 0 });
-      if (e.pointerId === this.look.id) this.look.id = -1;
+      if (e.pointerId === this.joy.id) Object.assign(this.joy, { id: null, dx: 0, dy: 0 });
+      if (e.pointerId === this.look.id) this.look.id = null;
     };
     c.addEventListener('pointerup', end);
     c.addEventListener('pointercancel', end);
@@ -139,13 +140,13 @@ export class InputManager {
     if (k.has('KeyS') || k.has('ArrowDown')) mz += 1;
     if (k.has('KeyA') || k.has('ArrowLeft')) mx -= 1;
     if (k.has('KeyD') || k.has('ArrowRight')) mx += 1;
-    if (this.joy.id >= 0) {
+    if (this.joy.id !== null) {
       const R = 50, len = Math.hypot(this.joy.dx, this.joy.dy), f = Math.min(1, len / R) / (len || 1);
       mx += this.joy.dx * f; mz += this.joy.dy * f;
       // joystick'i sınırın ötesine itince koş
       if (len > R * 1.15) sprint = true;
     }
-    this.stick?.classList.toggle('kosu', sprint && this.joy.id >= 0);
+    this.stick?.classList.toggle('kosu', sprint && this.joy.id !== null);
     if (this.knob && this.stick) {
       const R = 50, len = Math.hypot(this.joy.dx, this.joy.dy), f = len > R ? R / len : 1;
       this.knob.style.transform = `translate(${this.joy.dx * f}px, ${this.joy.dy * f}px)`;
