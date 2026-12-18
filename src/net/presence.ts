@@ -22,6 +22,10 @@ export class DunyaKanali {
   onBlok: (e: BlockEdit) => void = () => {};
   /** yönetici haritayı sıfırladı */
   onSifirla: (ne: string) => void = () => {};
+  /** müzik: ortak liste daveti, birlikte dinle */
+  onMuzik: (m: import('../music/music').MuzikMesaj) => void = () => {};
+  /** biri kanala katıldı (ortak liste duyurusu tekrar gitsin diye) */
+  onYeniGelen: () => void = () => {};
   /** sesli sohbet kurulum mesajı */
   onSes: (m: SesMesaj) => void = () => {};
 
@@ -40,6 +44,10 @@ export class DunyaKanali {
         const m = payload as SesMesaj;
         if (m && typeof m.from === 'string' && m.from !== ben.id && typeof m.t === 'string') this.onSes(m);
       })
+      .on('broadcast', { event: 'muzik' }, ({ payload }) => {
+        const m = payload as import('../music/music').MuzikMesaj;
+        if (m && typeof m.from === 'string' && m.from !== ben.id && (m.t === 'liste' || m.t === 'calan')) this.onMuzik(m);
+      })
       .on('broadcast', { event: 'sifirla' }, ({ payload }) => {
         const ne = (payload as { ne?: unknown })?.ne;
         if (ne === 'lego' || ne === 'blok' || ne === 'hepsi') this.onSifirla(ne);
@@ -51,6 +59,7 @@ export class DunyaKanali {
       .on('presence', { event: 'join' }, ({ newPresences }) => {
         for (const p of newPresences as unknown as Kisi[]) if (p.id !== ben.id) this.onKatildi(p);
         if (this.yapim) this.yapimGonder(this.yapim); // yeni gelen bizim yapımı da görsün
+        this.onYeniGelen();
       })
       .on('presence', { event: 'leave' }, ({ leftPresences }) => {
         for (const p of leftPresences as unknown as Kisi[]) if (p.id !== ben.id) this.onAyrildi(p.id);
@@ -89,6 +98,10 @@ export class DunyaKanali {
 
   sifirlaGonder(ne: string) {
     return this.ch.send({ type: 'broadcast', event: 'sifirla', payload: { ne } });
+  }
+
+  muzikGonder(m: import('../music/music').MuzikMesaj) {
+    this.ch.send({ type: 'broadcast', event: 'muzik', payload: m });
   }
 
   blokGonder(e: BlockEdit) {
