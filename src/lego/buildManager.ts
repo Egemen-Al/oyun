@@ -56,7 +56,7 @@ export class BuildManager {
     }
     this.geriYukle();
     // eski birleşmeler yeniden oynatılmasın
-    for (const v of ortakViews([...this.states.values()])) if (v.merged) this.animated.add(v.key);
+    for (const v of this.views()) if (v.merged) this.animated.add(v.key);
     await this.rebuild();
   }
 
@@ -73,6 +73,27 @@ export class BuildManager {
     this.edit((s) => ({ ...s, ortakBiten: [...(s.ortakBiten ?? []), o] }));
   }
 
+  /** şu an oyunda olanlar (kanal varlığından). Oyunda olmayanın tuttuğu torba boşta sayılır. */
+  private online = new Set<string>();
+  private kanalVar = false;
+  setOnline(id: string, on: boolean) {
+    this.kanalVar = true;
+    if (on) this.online.add(id); else this.online.delete(id);
+    void this.rebuild();
+  }
+  kanalAcik(ids: Iterable<string>) {
+    this.kanalVar = true;
+    for (const id of ids) this.online.add(id);
+    void this.rebuild();
+  }
+  /** ortak görünümler; oyundan çıkmış oyuncunun aldığı torba başkası alabilsin diye boşa düşer */
+  private views() {
+    const vs = ortakViews([...this.states.values()]);
+    if (!this.kanalVar) return vs;
+    for (const v of vs) for (const [b, who] of v.claims) if (who !== this.me && !this.online.has(who)) v.claims.delete(b);
+    return vs;
+  }
+
   mine(): BuildState | undefined { return this.states.get(this.me); }
   nameOf(id: string): string { return id === this.me ? (this.myName || 'Sen') : (this.states.get(id)?.ad || 'Öteki'); }
 
@@ -81,13 +102,13 @@ export class BuildManager {
   isOrtak(): boolean { return this.mine()?.aktif === 'ortak' && !!this.myOrtak(); }
   myOrtak(): OrtakView | undefined {
     const k = this.mine()?.ortak?.key;
-    const v = k ? ortakViews([...this.states.values()]).find((x) => x.key === k) : undefined;
+    const v = k ? this.views().find((x) => x.key === k) : undefined;
     return v && !v.deleted ? v : undefined;
   }
   /** başkalarının başlattığı, benim katılmadığım ortak setler */
   invites(): OrtakView[] {
     const k = this.mine()?.ortak?.key;
-    return ortakViews([...this.states.values()]).filter((v) => v.key !== k && !v.deleted && !v.merged && !v.members.includes(this.me));
+    return this.views().filter((v) => v.key !== k && !v.deleted && !v.merged && !v.members.includes(this.me));
   }
 
   mySet(): SetData | undefined {
@@ -210,7 +231,7 @@ export class BuildManager {
   async startOrtak(num: string, o: Origin) {
     await this.load(num);
     const key = `${this.me}-${Date.now().toString(36)}`;
-    const views = ortakViews([...this.states.values()]);
+    const views = this.views();
     this.edit((s) => ({ ...arsivle(s, views), aktif: 'ortak', ortak: { key, num, origin: o, kur: this.me, takilan: [], torba: 0, at: Date.now() } }));
     await this.rebuild();
   }
@@ -219,7 +240,7 @@ export class BuildManager {
   async join(v: OrtakView) {
     const set = await this.load(v.num);
     const torba = freeBag(set, v, this.me);
-    const views = ortakViews([...this.states.values()]);
+    const views = this.views();
     this.edit((s) => ({ ...arsivle(s, views), aktif: 'ortak', ortak: { key: v.key, num: v.num, origin: v.origin, kur: v.kur, takilan: [], torba, at: Date.now() } }));
     await this.rebuild();
   }
@@ -255,7 +276,7 @@ export class BuildManager {
 
   /** ortak setten ayrıl (benim taktıklarım da kalkar) ya da herkesten sil */
   async leaveOrtak(sil: boolean) {
-    const views = ortakViews([...this.states.values()]);
+    const views = this.views();
     this.edit((s) => ({ ...(sil ? s : arsivle(s, views)), aktif: 'tek', ortak: sil && s.ortak ? { ...s.ortak, silindi: Date.now(), torba: -1 } : null }));
     await this.rebuild();
   }
@@ -311,7 +332,7 @@ export class BuildManager {
       for (const b of s.bitenler ?? []) out.push({ k: `${s.id}@${b.at}`, id: s.id, num: b.num, origin: this.movedOrigin(`${s.id}@${b.at}`, b.origin), mine: s.id === this.me, ortak: false });
       if (s.doneAt && s.origin && s.num) out.push({ k: `${s.id}@${s.doneAt}`, id: s.id, num: s.num, origin: this.movedOrigin(`${s.id}@${s.doneAt}`, s.origin), mine: s.id === this.me, ortak: false });
     }
-    for (const v of ortakViews([...this.states.values()])) {
+    for (const v of this.views()) {
       if (!v.deleted && v.merged) out.push({ k: 'ortak:' + v.key, id: v.kur, num: v.num, origin: this.movedOrigin('ortak:' + v.key, v.origin), mine: v.members.includes(this.me), ortak: true });
     }
     return out;
@@ -367,7 +388,7 @@ export class BuildManager {
 
   private async rebuild() {
     const all = [...this.states.values()];
-    const views = ortakViews(all);
+    const views = this.views();
     const nums = new Set<string>();
     for (const s of all) { nums.add(s.num); for (const b of s.bitenler ?? []) nums.add(b.num); }
     for (const v of views) nums.add(v.num);
@@ -434,7 +455,7 @@ export class BuildManager {
 
   finished() {
     const out = finishedEntries([...this.states.values()]);
-    for (const v of ortakViews([...this.states.values()])) if (v.merged && !v.deleted) out.push({ key: 'ortak:' + v.key, id: v.kur, num: v.num, at: v.merged });
+    for (const v of this.views()) if (v.merged && !v.deleted) out.push({ key: 'ortak:' + v.key, id: v.kur, num: v.num, at: v.merged });
     return out.sort((a, b) => a.at - b.at);
   }
 }

@@ -139,6 +139,9 @@ world.load().then(async () => {
   let ses: SesliSohbet | null = null;
   const fwd = new THREE.Vector3();
   let kanal: DunyaKanali | null = null;
+  /** oyunda olan öteki oyuncular (ortak sette boştaki torbalar için) */
+  const cevrimici = new Set<string>();
+  let builds: BuildManager | null = null;
   // Yönetici haritayı sıfırlayınca: bu cihazdaki kayıtları da sil, sayfayı yenile
   const haritaSifirlandi = (ne: string) => {
     if (ne !== 'blok') for (const k of Object.keys(localStorage)) if (k.startsWith('lego-yapim2-')) localStorage.removeItem(k);
@@ -156,8 +159,8 @@ world.load().then(async () => {
     const setKar = () => { k.karakter = localStorage.getItem('karakter') === 'kiz' ? 'kiz' : 'erkek'; };
     setKar();
     addEventListener('karakter', setKar);
-    kanal.onKatildi = (k) => remote.katildi(k);
-    kanal.onAyrildi = (id) => { remote.ayrildi(id); void ses?.receive({ from: id, t: 'hosca' }); };
+    kanal.onKatildi = (k) => { remote.katildi(k); cevrimici.add(k.id); builds?.setOnline(k.id, true); };
+    kanal.onAyrildi = (id) => { remote.ayrildi(id); void ses?.receive({ from: id, t: 'hosca' }); cevrimici.delete(id); builds?.setOnline(id, false); };
     kanal.onKonum = (k) => remote.konum(k, performance.now());
     kanal.onSifirla = (ne) => haritaSifirlandi(ne);
     const k2 = kanal;
@@ -239,7 +242,6 @@ world.load().then(async () => {
   Object.assign(window, { buildMode });
   void loadBlocks(!!ben).then((list) => { for (const e of list) buildMode.apply(e); });
   // Mağaza ve yapım: herkes kendi setini yapar, Supabase kanalıyla öteki de görür
-  let builds: BuildManager | null = null;
   let tickBuild = () => {};
   legoReady.then(async () => {
     const bm = new BuildManager(lv, import.meta.env.BASE_URL, ben?.id ?? 'yerel', (s) => kanal?.yapimGonder(s), [], ben ? supabaseBuildStore : null, ben?.ad ?? '');
@@ -248,6 +250,7 @@ world.load().then(async () => {
     bm.onLabels = (l) => labels.set(l);
     await bm.init();
     builds = bm;
+    if (kanal) bm.kanalAcik(cevrimici);
     const hand = new Hand(scene, lv, bm, world.boxesAt);
     buildMode.hooks.onToggle = (on) => { hand.hidden = on; };
     const ui = new ShopUI(bm, lv, hand, {
