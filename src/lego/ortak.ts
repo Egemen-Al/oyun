@@ -39,8 +39,7 @@ export interface OrtakView {
 /** Bütün oyuncuların kayıtlarından ortak yapımları birleştir */
 export function ortakViews(states: BuildState[]): OrtakView[] {
   const by = new Map<string, OrtakView>();
-  for (const s of states) {
-    const o = s.ortak;
+  for (const s of states) for (const o of [s.ortak, ...(Array.isArray(s.ortakBiten) ? s.ortakBiten : [])]) {
     if (!o || typeof o.key !== 'string' || !Array.isArray(o.takilan)) continue;
     let v = by.get(o.key);
     if (!v) {
@@ -49,9 +48,9 @@ export function ortakViews(states: BuildState[]): OrtakView[] {
     }
     // yerini başlatanın kaydı belirler
     if (s.id === o.kur) v.origin = o.origin;
-    v.members.push(s.id);
+    if (!v.members.includes(s.id)) v.members.push(s.id);
     for (const i of o.takilan) v.done.add(i);
-    if (o.torba >= 0) v.claims.set(o.torba, s.id);
+    if (o.torba >= 0 && o === s.ortak) v.claims.set(o.torba, s.id);
     v.merged = Math.max(v.merged, o.birlesti ?? 0);
     if (o.silindi) v.deleted = true;
   }
@@ -103,4 +102,14 @@ export function bagOrigins(origin: Origin, whole: number[], bagBoxes: (number[] 
     const lift = b ? b[1] - whole[1] : 0;
     return { x: origin.x + col * w, y: origin.y - lift, z: origin.z + d + gap + row * d, r: origin.r };
   });
+}
+
+/** Yeni ortak sete geçmeden önce: bitmiş (birleşmiş) ortak seti kaybolmasın diye arşive al. */
+export function arsivle(s: BuildState, views: OrtakView[]): BuildState {
+  const o = s.ortak;
+  if (!o || o.silindi) return s;
+  const v = views.find((x) => x.key === o.key);
+  if (!v || !v.merged || v.deleted) return s;
+  const eski = (s.ortakBiten ?? []).filter((x) => x.key !== o.key);
+  return { ...s, ortakBiten: [...eski, { ...o, takilan: [...v.done].sort((a, b) => a - b), torba: -1, birlesti: v.merged }] };
 }

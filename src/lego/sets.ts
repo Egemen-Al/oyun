@@ -15,6 +15,8 @@ export interface BuildState {
   bitenler?: { num: string; at: number; origin: Origin }[];
   /** birlikte yapılan set (bu oyuncunun payı) */
   ortak?: import('./ortak').Ortak | null;
+  /** birleşmiş (bitmiş) eski ortak setler: yeni ortak sete geçince buraya taşınır */
+  ortakBiten?: import('./ortak').Ortak[];
   /** şu an hangisine parça takıyor */
   aktif?: 'tek' | 'ortak';
   /** bitmiş setlerin taşınması (herkesinki): k = setin anahtarı, t = zaman; en yenisi geçerli */

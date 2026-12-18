@@ -7,7 +7,7 @@ import {
   finishedEntries, itemBox, itemMatrix, nextItem, openBag, originFor, solidPlacements, targetFor,
   type BuildState, type Origin, type SetData, type ShopSet,
 } from './sets';
-import { bagComplete, bagOrigins, freeBag, nextInBag, ortakViews, targetInBag, type OrtakView } from './ortak';
+import { bagComplete, bagOrigins, freeBag, nextInBag, ortakViews, targetInBag, arsivle, type Ortak, type OrtakView } from './ortak';
 
 const KEY = 'lego-yapim2-';
 
@@ -54,9 +54,23 @@ export class BuildManager {
       if (r.id === this.me && cur && (r.sifir ?? 0) <= (cur.sifir ?? 0) && score(cur) > score(r)) continue;
       this.states.set(r.id, r);
     }
+    this.geriYukle();
     // eski birleşmeler yeniden oynatılmasın
     for (const v of ortakViews([...this.states.values()])) if (v.merged) this.animated.add(v.key);
     await this.rebuild();
+  }
+
+  /** 18 Aralık: yeni ortak sete geçince üzerine yazılıp kaybolan Zencefilli Kurabiye Evi'ni geri koy (bir kez) */
+  private geriYukle() {
+    const E = '748428a6-313b-4416-8d1c-472afa2691bf', T = '6e173f9a-372e-44e2-8a41-1767fa443dc4';
+    if (this.me !== E && this.me !== T) return;
+    const key = T + '-mxtjkmgx';
+    if ((this.mine()?.ortakBiten ?? []).some((o) => o.key === key)) return;
+    const set = this.shop.find((x) => x.num === '10267-1');
+    if (!set) return;
+    const t = 1797630000000;
+    const o: Ortak = { key, num: '10267-1', origin: { r: 0, x: -128.25, y: 0.1, z: -163.4010863125 }, kur: T, takilan: [...Array(set.parts).keys()], torba: -1, at: t, birlesti: t };
+    this.edit((s) => ({ ...s, ortakBiten: [...(s.ortakBiten ?? []), o] }));
   }
 
   mine(): BuildState | undefined { return this.states.get(this.me); }
@@ -196,7 +210,8 @@ export class BuildManager {
   async startOrtak(num: string, o: Origin) {
     await this.load(num);
     const key = `${this.me}-${Date.now().toString(36)}`;
-    this.edit((s) => ({ ...s, aktif: 'ortak', ortak: { key, num, origin: o, kur: this.me, takilan: [], torba: 0, at: Date.now() } }));
+    const views = ortakViews([...this.states.values()]);
+    this.edit((s) => ({ ...arsivle(s, views), aktif: 'ortak', ortak: { key, num, origin: o, kur: this.me, takilan: [], torba: 0, at: Date.now() } }));
     await this.rebuild();
   }
 
@@ -204,7 +219,8 @@ export class BuildManager {
   async join(v: OrtakView) {
     const set = await this.load(v.num);
     const torba = freeBag(set, v, this.me);
-    this.edit((s) => ({ ...s, aktif: 'ortak', ortak: { key: v.key, num: v.num, origin: v.origin, kur: v.kur, takilan: [], torba, at: Date.now() } }));
+    const views = ortakViews([...this.states.values()]);
+    this.edit((s) => ({ ...arsivle(s, views), aktif: 'ortak', ortak: { key: v.key, num: v.num, origin: v.origin, kur: v.kur, takilan: [], torba, at: Date.now() } }));
     await this.rebuild();
   }
 
@@ -239,7 +255,8 @@ export class BuildManager {
 
   /** ortak setten ayrıl (benim taktıklarım da kalkar) ya da herkesten sil */
   async leaveOrtak(sil: boolean) {
-    this.edit((s) => ({ ...s, aktif: 'tek', ortak: sil && s.ortak ? { ...s.ortak, silindi: Date.now(), torba: -1 } : null }));
+    const views = ortakViews([...this.states.values()]);
+    this.edit((s) => ({ ...(sil ? s : arsivle(s, views)), aktif: 'tek', ortak: sil && s.ortak ? { ...s.ortak, silindi: Date.now(), torba: -1 } : null }));
     await this.rebuild();
   }
 
@@ -424,5 +441,5 @@ export class BuildManager {
 
 /** kayıtların hangisi daha ileri (yerel mi bulut mu) */
 function score(s: BuildState): number {
-  return s.takilan.length + (s.bitenler?.length ?? 0) * 1e4 + (s.ortak?.takilan.length ?? 0) + (s.tasima?.length ?? 0) + (s.ortak ? 1 : 0);
+  return s.takilan.length + ((s.bitenler?.length ?? 0) + (s.ortakBiten?.length ?? 0)) * 1e4 + (s.ortak?.takilan.length ?? 0) + (s.tasima?.length ?? 0) + (s.ortak ? 1 : 0);
 }

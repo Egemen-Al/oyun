@@ -52,3 +52,23 @@ describe('ortak yapım', () => {
     expect(os[1]).toEqual({ x: 3, y: -1, z: 3, r: 0 });
   });
 });
+
+describe('bitmiş ortak setin arşivi', () => {
+  it('yeni ortak sete geçince birleşmiş set kaybolmaz', async () => {
+    const { arsivle, ortakViews } = await import('../../src/lego/ortak');
+    const o = { key: 'k1', num: 'x', origin: { x: 0, y: 0, z: 0, r: 0 }, kur: 'a', takilan: [0, 1], torba: -1, at: 1, birlesti: 5 };
+    const a = { id: 'a', num: '', takilan: [], origin: null, doneAt: 0, ortak: o };
+    const b = { id: 'b', num: '', takilan: [], origin: null, doneAt: 0, ortak: { ...o, takilan: [2, 3], birlesti: undefined } };
+    const views = ortakViews([a, b]);
+    const a2 = { ...arsivle(a, views), ortak: { ...o, key: 'k2', takilan: [], birlesti: undefined } };
+    const v = ortakViews([a2]).find((x) => x.key === 'k1')!;
+    expect(v.merged).toBe(5);
+    expect([...v.done].sort()).toEqual([0, 1, 2, 3]);
+  });
+  it('birleşmemiş set arşive girmez', async () => {
+    const { arsivle, ortakViews } = await import('../../src/lego/ortak');
+    const o = { key: 'k1', num: 'x', origin: { x: 0, y: 0, z: 0, r: 0 }, kur: 'a', takilan: [0], torba: 0, at: 1 };
+    const a = { id: 'a', num: '', takilan: [], origin: null, doneAt: 0, ortak: o };
+    expect(arsivle(a, ortakViews([a])).ortakBiten).toBeUndefined();
+  });
+});
