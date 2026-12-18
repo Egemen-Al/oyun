@@ -11,7 +11,9 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "world": "py -3 -I tools/world/export_region.py kaynak/eggmns.mcworld public/world",
-    "textures": "node tools/textures/extract_pack.mjs && node tools/textures/draw.mjs && node tools/textures/build_atlas.mjs"
+    "textures": "node tools/textures/extract_pack.mjs && node tools/textures/draw.mjs && node tools/textures/build_atlas.mjs",
+    "lego": "node tools/lego/convert.mjs kaynak/ldraw-indir/ldraw",
+    "omr": "node tools/lego/omr.mjs"
   },
   "keywords": [],
   "author": "",

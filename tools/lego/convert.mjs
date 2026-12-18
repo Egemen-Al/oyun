@@ -29,14 +29,8 @@ const BASIC = {
   '60592': 'Pencere 1x2x2', '60593': 'Pencere 1x2x3', '60594': 'Pencere 1x4x3', '60596': 'Kapı çerçevesi 1x4x6',
 };
 
-// Mağazadaki setler: dosya adı → Türkçe ad (LDraw OMR, CC BY)
-const SETS = {
-  '40776-1': 'Sıcak Çikolata Standı', '40866-1': "Noel Baba'nın Kızağı", '10267-1': 'Zencefilli Kurabiye Evi', '40138-1': 'Noel Treni',
-  '60083-1': 'Kar Küreme Kamyonu', '349-1': 'İsviçre Dağ Evi', '4533-1': 'Ray Kar Temizleyici', '30028-1': 'Kapı Çelengi', '561412-1': 'Yılbaşı Ağacı',
-  '8123-1': 'Ferrari F1 Yarış Arabaları', '2556-1': 'Ferrari Formula 1 (büyük model)', '6604-1': 'Formula 1 Yarışçısı', '30572-1': 'Yarış Arabası',
-  '75892-1': 'McLaren Senna', '75878-1': 'Bugatti Chiron', '75895-1': '1974 Porsche 911 Turbo', '76897-1': '1985 Audi Sport quattro S1',
-  '75870-1': 'Chevrolet Corvette Z06', '10248-1': 'Ferrari F40', '10295-1': 'Porsche 911 Turbo ve Targa', '42115-1': 'Lamborghini Sián FKP 37',
-};
+// Mağazadaki setler: dosya adı → Türkçe ad (LDraw OMR, CC BY). Yeni set: node tools/lego/omr.mjs ekle <num> "<ad>"
+const SETS = JSON.parse(readFileSync(new URL('./setler.json', import.meta.url), 'utf8'));
 
 const cache = new Map();
 const read = (p) => { if (!cache.has(p)) cache.set(p, existsSync(p) ? readFileSync(p, 'utf8') : null); return cache.get(p); };
