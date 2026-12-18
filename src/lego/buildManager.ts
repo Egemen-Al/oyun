@@ -389,7 +389,7 @@ export class BuildManager {
         if (!bb) return;
         const complete = bagComplete(set, b, v.done), who = v.claims.get(b);
         labels.push({
-          key: `${v.key}#${b}`, x: o.x + (bb[0] + bb[3]) / 2, y: o.y + bb[4] + 0.5, z: o.z + (bb[2] + bb[5]) / 2,
+          key: `${v.key}#${b}`, x: o.x + (bb[0] + bb[3]) / 2, y: o.y + bb[4] + 0.6, z: o.z + (bb[2] + bb[5]) / 2,
           text: complete ? String(b + 1) : who ? `${b + 1} · ${this.nameOf(who)}` : String(b + 1),
           kind: complete ? 'bitti' : who ? 'yapiliyor' : 'bos',
         });

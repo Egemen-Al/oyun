@@ -51,10 +51,12 @@ export class BagLabels {
     g.fillText(l.text, w / 2, h / 2 + 3);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, opacity: 0.9, sizeAttenuation: false }));
     s.renderOrder = 10;
-    const scale = 0.6;
+    // ekranda hep aynı küçük boyutta: yaklaşınca büyüyüp LEGO'yu kapatmaz
+    const scale = 0.045;
     s.scale.set((w / h) * scale, scale, 1);
+    s.center.set(0.5, 0); // etiket noktanın üstünde dursun
     return s;
   }
 }
