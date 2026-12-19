@@ -47,7 +47,7 @@ const anaSanatci = (t: Track) => (t.artists.split(',')[0] ?? '').trim().toLocale
  * puanı yüksek olan daha önce gelme eğiliminde (ağırlıklı rastgele), bir sanatçıdan en çok 3 şarkı,
  * aynı sanatçı elden geldikçe arka arkaya gelmez.
  */
-export function radyoSirala(seed: Track, adaylar: Aday[], n = 25, rnd: () => number = Math.random): Track[] {
+export function radyoSirala(seed: Track, adaylar: Aday[], n = 25, rnd: () => number = Math.random, gecmis: Track[] = []): Track[] {
   const yasak = temelAd(seed.name) + '|' + anaSanatci(seed);
   const birlesik = new Map<string, Aday>();
   const adGoruldu = new Map<string, string>(); // temel ad + sanatçı → ilk id (aynı şarkının farklı sürümleri tek)
@@ -66,12 +66,19 @@ export function radyoSirala(seed: Track, adaylar: Aday[], n = 25, rnd: () => num
     .sort((x, y) => y.k - x.k || y.a.puan - x.a.puan)
     .map((x) => x.a.t);
   const out: Track[] = [];
+  // sınır: çalanın sanatçısından 3, öbürlerinden 2; az önce çalanlar (gecmis) da sayılır
   const sayi = new Map<string, number>();
+  for (const g of gecmis.slice(-12)) sayi.set(anaSanatci(g), (sayi.get(anaSanatci(g)) ?? 0) + 1);
+  const seedSanatci = anaSanatci(seed);
+  const sinir = (a: string) => (a === seedSanatci ? 3 : 2);
+  const bos = (t: Track) => (sayi.get(anaSanatci(t)) ?? 0) < sinir(anaSanatci(t));
   const kalan = [...sirali];
   while (out.length < n && kalan.length) {
-    const son = out.length ? anaSanatci(out[out.length - 1]) : '';
-    let i = kalan.findIndex((t) => anaSanatci(t) !== son && (sayi.get(anaSanatci(t)) ?? 0) < 3);
-    if (i < 0) i = kalan.findIndex((t) => (sayi.get(anaSanatci(t)) ?? 0) < 3);
+    const sonT = out.length ? out[out.length - 1] : gecmis[gecmis.length - 1];
+    const son = sonT ? anaSanatci(sonT) : '';
+    let i = kalan.findIndex((t) => anaSanatci(t) !== son && bos(t));
+    if (i < 0 && out.length + gecmis.length > 0 && kalan.every((t) => anaSanatci(t) === son)) i = -1; // yalnız aynı sanatçı kaldıysa bitir
+    else if (i < 0) i = kalan.findIndex(bos);
     if (i < 0) break;
     const [t] = kalan.splice(i, 1);
     sayi.set(anaSanatci(t), (sayi.get(anaSanatci(t)) ?? 0) + 1);
@@ -103,7 +110,7 @@ export function listeleriTara(api: SpotifyApi): Promise<void> {
 const sure = <T>(p: Promise<T>, ms: number, yedek: T) => Promise.race([p.catch(() => yedek), new Promise<T>((r) => setTimeout(() => r(yedek), ms))]);
 
 /** seed'e benzeyen şarkıları topla ve sırala. En çok `bekle` ms sürer; yetişmeyen kaynak atlanır. */
-export async function radyoTopla(api: SpotifyApi, seed: Track, n = 25, bekle = 1500): Promise<Track[]> {
+export async function radyoTopla(api: SpotifyApi, seed: Track, n = 25, bekle = 1500, gecmis: Track[] = []): Promise<Track[]> {
   // misafirden yalnızca adres gelir: şarkının kendisini sor
   if (!seed.artists) seed = (await api.track(seed.id || seed.uri.split(':').pop()!).catch(() => null)) ?? seed;
   const adaylar: Aday[] = [];
@@ -121,7 +128,8 @@ export async function radyoTopla(api: SpotifyApi, seed: Track, n = 25, bekle = 1
         if (j === i) return;
         const yakin = Math.abs(j - i) <= 5 ? 2 : 0;
         adaylar.push({ t, puan: 2 + yakin + (l.length < 60 ? 1 : 0) });
-        benzerSanatci.add(anaSanatci(t));
+        // büyük karışık listelerde uzaktakiler sanatçıyı "benzer" yapmasın
+        if (Math.abs(j - i) <= 8) benzerSanatci.add(anaSanatci(t));
       });
     }
   } else void listeleriTara(api);
@@ -149,10 +157,16 @@ export async function radyoTopla(api: SpotifyApi, seed: Track, n = 25, bekle = 1
   await sure(Promise.all(isler), bekle, []);
   // zevk listesinden benzer sanatçılarınki çok, öbürleri az puan alır
   // zevk listesinden yalnızca benzer sanatçılarınki
-  for (const t of zevk) if (benzerSanatci.has(anaSanatci(t))) adaylar.push({ t, puan: 2.5 });
+  // aynı şarkı son dinlenenlerde, en çoklarda ve beğenilenlerde üç kez geçebilir: bir kez say
+  const zevkGoruldu = new Set<string>();
+  for (const t of zevk) {
+    if (zevkGoruldu.has(t.id) || !benzerSanatci.has(anaSanatci(t))) continue;
+    zevkGoruldu.add(t.id);
+    adaylar.push({ t, puan: 1.5 });
+  }
   // dil: şarkı belli değilse sanatçının öbür şarkılarına bak; öbür dildekileri çıkar
   let dil = dilTahmini(seed.name);
   if (dil === '?') dil = baskinDil(sanatciAdlari);
   const uygun = dil === '?' ? adaylar : adaylar.filter((a) => { const d = dilTahmini(a.t.name); return d === '?' || d === dil; });
-  return radyoSirala(seed, uygun, n);
+  return radyoSirala(seed, uygun, n, Math.random, gecmis);
 }

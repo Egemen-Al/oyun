@@ -37,10 +37,10 @@ describe('otomatik çalma (radyo) sırası', () => {
     expect(r).toHaveLength(4);
   });
 
-  it('bir sanatçıdan en çok 3 şarkı', () => {
+  it('başka bir sanatçıdan en çok 2 şarkı', () => {
     const cok = Array.from({ length: 8 }, (_, i) => ({ t: t('x' + i, 'Şarkı ' + i, 'Tarkan'), puan: 5 }));
     const r = radyoSirala(seed, [...cok, { t: t('y', 'Y', 'Sertab Erener'), puan: 1 }], 20, sabit);
-    expect(r.filter((x) => x.artists === 'Tarkan')).toHaveLength(3);
+    expect(r.filter((x) => x.artists === 'Tarkan')).toHaveLength(2);
   });
 
   it('istenen sayıda keser', () => {
@@ -93,5 +93,24 @@ describe('şarkı dili', () => {
   it('belirsiz şarkıların dili sanatçının öbür şarkılarından çıkar', () => {
     expect(baskinDil(['Kaptan', 'Maraton', 'Kör', 'Keşke'])).toBe('tr');
     expect(baskinDil(['Kaptan'])).toBe('?');
+  });
+});
+
+describe('radyo: sanatçı sınırları', () => {
+  const seed = t('s', 'Irgalamaz Beni', 'Gülşen');
+  it('önceki parçanın sanatçısıyla başlamaz, öncekiler sınıra sayılır', () => {
+    const gecmis = [t('g1', 'Kayıp Kalp', 'BLOK3'), t('g2', 'Sevmeyi Denemedin', 'BLOK3')];
+    const r = radyoSirala(seed, [
+      { t: t('b3', 'Başka', 'BLOK3'), puan: 9 },
+      { t: t('w', 'Kennedy\'i Ben Vurdum', 'Wegh'), puan: 1 },
+    ], 10, sabit, gecmis);
+    expect(r.map((x) => x.id)).toEqual(['w']);
+  });
+  it('çalanın sanatçısı dışında bir sanatçıdan en çok 2 şarkı', () => {
+    const c = Array.from({ length: 5 }, (_, i) => ({ t: t('b' + i, 'B' + i, 'BLOK3'), puan: 5 }));
+    const g = Array.from({ length: 5 }, (_, i) => ({ t: t('g' + i, 'G' + i, 'Gülşen'), puan: 5 }));
+    const r = radyoSirala(seed, [...c, ...g, { t: t('x', 'X', 'Sıla'), puan: 1 }, { t: t('y', 'Y', 'Tarkan'), puan: 1 }], 20, sabit);
+    expect(r.filter((x) => x.artists === 'BLOK3')).toHaveLength(2);
+    expect(r.filter((x) => x.artists === 'Gülşen')).toHaveLength(3);
   });
 });

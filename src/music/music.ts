@@ -49,6 +49,7 @@ export class Muzik {
   private sonDeneme = 0;
   /** tek şarkı açılınca arkasından gelen benzer şarkılar (Spotify'daki otomatik çalma gibi) */
   private radyo: string[] = [];
+  private radyoSarkilar: Track[] = [];
   private radyoUzuyor = false;
   private timer = 0;
   private lastSent = '';
@@ -183,6 +184,7 @@ export class Muzik {
       if (context) { this.radyo = []; return this.api.play({ context, offset: t.uri, deviceId }); }
       const benzer = await radyoTopla(this.api, t).catch(() => []);
       this.radyo = [t.uri, ...benzer.map((x) => x.uri)];
+      this.radyoSarkilar = [t, ...benzer];
       return this.api.play({ uris: this.radyo, deviceId });
     });
   }
@@ -196,8 +198,9 @@ export class Muzik {
     if (i < this.radyo.length - 3) return;
     this.radyoUzuyor = true;
     try {
-      const yeni = (await radyoTopla(this.api, s.track, 12, 3000)).filter((t) => !this.radyo.includes(t.uri));
-      for (const t of yeni) { await this.api.queue(t.uri); this.radyo.push(t.uri); }
+      // sıradakilerin sanatçıları da sayılsın: aynı sanatçı üst üste gelmesin
+      const yeni = (await radyoTopla(this.api, s.track, 12, 3000, this.radyoSarkilar.slice(-12))).filter((t) => !this.radyo.includes(t.uri));
+      for (const t of yeni) { await this.api.queue(t.uri); this.radyo.push(t.uri); this.radyoSarkilar.push(t); }
     } catch { /* sonra yine dener */ } finally { this.radyoUzuyor = false; }
   }
   playPlaylist(p: Playlist) { if (this.guest) return this.uzak('liste-cal', { ctx: p.uri }); return this.act(async () => this.api.play({ context: p.uri, deviceId: await this.device() })); }
