@@ -2,7 +2,7 @@
 //   arama en fazla 10 sonuç; liste oluşturma POST /me/playlists; liste öğeleri /playlists/{id}/items;
 //   listeyi takip etmek PUT /me/library. Çalma kontrolü Premium ister.
 
-export interface Track { uri: string; id: string; name: string; artists: string; album: string; image: string; ms: number }
+export interface Track { uri: string; id: string; name: string; artists: string; album: string; image: string; ms: number; artistIds?: string[] }
 export interface Playlist { id: string; uri: string; name: string; image: string; owner: string; ownerId: string; collaborative: boolean; count: number }
 export interface Device { id: string; name: string; type: string; active: boolean; volume: number | null; canVolume: boolean }
 export interface PlayState { track: Track | null; playing: boolean; progress: number; at: number; shuffle: boolean; repeat: 'off' | 'track' | 'context'; device: Device | null; context: string | null }
@@ -17,6 +17,7 @@ export function toTrack(t: Json | null | undefined): Track | null {
     uri: String(t.uri), id: String(t.id), name: String(t.name ?? ''),
     artists: Array.isArray(t.artists) ? (t.artists as Json[]).map((a) => a.name).join(', ') : '',
     album: String(album.name ?? ''), image: img(album.images, 1), ms: Number(t.duration_ms ?? 0),
+    artistIds: Array.isArray(t.artists) ? (t.artists as Json[]).map((a) => String(a.id ?? '')).filter(Boolean) : [],
   };
 }
 
@@ -112,7 +113,41 @@ export class SpotifyApi {
   queue(uri: string) { return this.call('POST', `/me/player/queue?uri=${encodeURIComponent(uri)}`); }
   async upcoming(): Promise<Track[]> {
     const j = await this.call('GET', '/me/player/queue');
-    return ((j?.queue ?? []) as Json[]).map(toTrack).filter((t): t is Track => !!t).slice(0, 20);
+    const simdi = toTrack(j?.currently_playing as Json);
+    // Spotify sıra boşken şu an çalanı tekrar tekrar gösteriyor: onları ve art arda aynıları at
+    const out: Track[] = [];
+    for (const t of ((j?.queue ?? []) as Json[]).map(toTrack)) {
+      if (!t || t.uri === simdi?.uri || t.uri === out[out.length - 1]?.uri) continue;
+      out.push(t);
+    }
+    return out.slice(0, 30);
+  }
+
+  // ---------- otomatik çalma için ----------
+  async track(id: string): Promise<Track | null> { return toTrack(await this.call('GET', `/tracks/${id}`)); }
+  async artistGenres(id: string): Promise<string[]> {
+    const j = await this.call('GET', `/artists/${id}`);
+    return Array.isArray(j?.genres) ? (j!.genres as string[]) : [];
+  }
+  async artistAlbums(id: string): Promise<{ id: string; image: string }[]> {
+    const j = await this.call('GET', `/artists/${id}/albums?include_groups=album,single&limit=10`);
+    return ((j?.items ?? []) as Json[]).map((a) => ({ id: String(a.id), image: img(a.images, 1) }));
+  }
+  async albumTracks(id: string, image = ''): Promise<Track[]> {
+    const j = await this.call('GET', `/albums/${id}/tracks?limit=20`);
+    return ((j?.items ?? []) as Json[]).map((t) => toTrack({ ...t, album: { name: '', images: image ? [{ url: image }, { url: image }] : [] } })).filter((t): t is Track => !!t);
+  }
+  async recentlyPlayed(): Promise<Track[]> {
+    const j = await this.call('GET', '/me/player/recently-played?limit=50');
+    return ((j?.items ?? []) as Json[]).map((it) => toTrack(it.track as Json)).filter((t): t is Track => !!t);
+  }
+  async topTracks(): Promise<Track[]> {
+    const j = await this.call('GET', '/me/top/tracks?limit=50&time_range=short_term');
+    return ((j?.items ?? []) as Json[]).map(toTrack).filter((t): t is Track => !!t);
+  }
+  async savedTracks(): Promise<Track[]> {
+    const j = await this.call('GET', '/me/tracks?limit=50');
+    return ((j?.items ?? []) as Json[]).map((it) => toTrack(it.track as Json)).filter((t): t is Track => !!t);
   }
 
   // ---------- listeler ----------
@@ -127,10 +162,10 @@ export class SpotifyApi {
     return out;
   }
   async playlist(id: string): Promise<Playlist> { return toPlaylist((await this.call('GET', `/playlists/${id}`))!); }
-  async playlistTracks(id: string): Promise<Track[]> {
+  async playlistTracks(id: string, max = 500): Promise<Track[]> {
     const out: Track[] = [];
     let path: string | null = `/playlists/${id}/items?limit=50`;
-    while (path && out.length < 500) {
+    while (path && out.length < max) {
       const j: Json | null = await this.call('GET', path);
       for (const it of (j?.items ?? []) as Json[]) { const t = toTrack((it.item ?? it.track) as Json); if (t) out.push(t); }
       path = typeof j?.next === 'string' ? j.next.replace(this.base, '') : null;

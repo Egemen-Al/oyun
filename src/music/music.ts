@@ -3,6 +3,7 @@
 import { SpotifyAuth, type OrtakJetonDeposu } from './spotifyAuth';
 import { SpotifyApi, SpotifyError, type Device, type Playlist, type PlayState, type Track } from './spotifyApi';
 import { WebPlayer, sdkSupported } from './webPlayer';
+import { radyoTopla, listeleriTara } from './radyo';
 
 /** Oyun kanalından giden/gelen müzik mesajları */
 export type MuzikMesaj =
@@ -46,6 +47,9 @@ export class Muzik {
   private durumSig = '';
   private durumAt = 0;
   private sonDeneme = 0;
+  /** tek şarkı açılınca arkasından gelen benzer şarkılar (Spotify'daki otomatik çalma gibi) */
+  private radyo: string[] = [];
+  private radyoUzuyor = false;
   private timer = 0;
   private lastSent = '';
 
@@ -67,6 +71,7 @@ export class Muzik {
     await this.auth.handleRedirect().catch(() => false);
     await this.auth.yukle();
     if (!this.auth.loggedIn) { this.onChange(); return; }
+    setTimeout(() => void listeleriTara(this.api), 4000); // otomatik çalma için listeleri arkada tara
     try {
       this.me = await this.api.me();
       // Spotify artık /me'de "premium" bilgisini vermeyebiliyor: masaüstünde çaları her zaman aç,
@@ -92,6 +97,7 @@ export class Muzik {
       this.error = '';
       this.announce();
       this.durumGonder();
+      void this.radyoyuUzat();
     } catch (e) { this.fail(e); }
     this.onChange();
     this.timer = window.setTimeout(() => void this.poll(), this.state?.playing ? 3000 : 8000);
@@ -163,14 +169,34 @@ export class Muzik {
   }
   playTrack(t: Track, context?: string) {
     if (this.guest) return this.uzak('cal', { uri: t.uri, ctx: context });
-    return this.act(async () => this.api.play(context ? { context, offset: t.uri, deviceId: await this.device() } : { uris: [t.uri], deviceId: await this.device() }));
+    return this.act(async () => {
+      const deviceId = await this.device();
+      if (context) { this.radyo = []; return this.api.play({ context, offset: t.uri, deviceId }); }
+      const benzer = await radyoTopla(this.api, t).catch(() => []);
+      this.radyo = [t.uri, ...benzer.map((x) => x.uri)];
+      return this.api.play({ uris: this.radyo, deviceId });
+    });
+  }
+
+  /** radyo bitmek üzereyse çalan şarkıdan yola çıkıp sıraya yenilerini ekle */
+  private async radyoyuUzat() {
+    const s = this.state;
+    if (!this.radyo.length || this.radyoUzuyor || !s?.track || s.context) return;
+    const i = this.radyo.indexOf(s.track.uri);
+    if (i < 0) { this.radyo = []; return; } // başka bir şey açıldı
+    if (i < this.radyo.length - 3) return;
+    this.radyoUzuyor = true;
+    try {
+      const yeni = (await radyoTopla(this.api, s.track, 12, 3000)).filter((t) => !this.radyo.includes(t.uri));
+      for (const t of yeni) { await this.api.queue(t.uri); this.radyo.push(t.uri); }
+    } catch { /* sonra yine dener */ } finally { this.radyoUzuyor = false; }
   }
   playPlaylist(p: Playlist) { if (this.guest) return this.uzak('liste-cal', { ctx: p.uri }); return this.act(async () => this.api.play({ context: p.uri, deviceId: await this.device() })); }
   /** sıraya ekle; hiçbir şey çalmıyorsa (sıra yok) şarkıyı doğrudan sitedeki çalarda başlat */
   queue(t: Track) {
     if (this.guest) return this.uzak('kuyruk', { uri: t.uri });
     return this.act(async () => {
-      if (!this.state?.device?.active) return this.api.play({ uris: [t.uri], deviceId: await this.device() });
+      if (!this.state?.device?.active) { await this.playTrack(t); return; }
       return this.api.queue(t.uri);
     });
   }
@@ -236,7 +262,7 @@ export class Muzik {
         case 'ortak': return yanit({ tracks: await this.sharedTracks() });
         case 'liste-yap': await this.api.createPlaylist(String(m.q ?? 'Yeni liste')); return yanit();
         case 'ortak-yap': await this.createShared(String(m.q ?? 'Ortak liste')); return yanit();
-        case 'cal': if (m.uri) await this.playTrack({ uri: m.uri } as Track, m.ctx); break;
+        case 'cal': if (m.uri) await this.playTrack({ uri: m.uri, id: m.uri.split(':').pop() ?? '', name: '', artists: '', album: '', image: '', ms: 0 }, m.ctx); break;
         case 'liste-cal': if (m.ctx) await this.playPlaylist({ uri: m.ctx } as Playlist); break;
         case 'kuyruk': if (m.uri) await this.queue({ uri: m.uri } as Track); break;
         case 'ortak-ekle': if (m.uri) await this.addToShared({ uri: m.uri } as Track); break;
