@@ -1,5 +1,6 @@
 // Yapı modundaki blok değişikliklerinin kalıcı kaydı (bloklar tablosu). Tablo yoksa bu cihazda saklanır.
 import { sb } from './supabase';
+import { oturum } from './session';
 import type { BlockEdit } from '../world/buildMode';
 
 const LOCAL = 'bloklar-yerel';
@@ -23,6 +24,7 @@ export async function loadBlocks(online: boolean): Promise<BlockEdit[]> {
 }
 
 export async function saveBlock(e: BlockEdit, me: string | null) {
+  if (oturum.bitti) return;
   if (me && tableOk) {
     const { error } = await sb.from('bloklar').upsert({ x: e.x, y: e.y, z: e.z, blok: e.b, oyuncu: me, guncel: new Date().toISOString() });
     if (!error) return;

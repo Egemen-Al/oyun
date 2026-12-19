@@ -7,6 +7,7 @@ import {
   finishedEntries, itemBox, itemMatrix, nextItem, openBag, originFor, solidPlacements, targetFor,
   type BuildState, type Origin, type SetData, type ShopSet,
 } from './sets';
+import { oturum } from '../net/session';
 import { bagComplete, bagOrigins, freeBag, nextInBag, ortakViews, targetInBag, arsivle, type Ortak, type OrtakView } from './ortak';
 
 const KEY = 'lego-yapim2-';
@@ -381,6 +382,7 @@ export class BuildManager {
   }
 
   private save(s: BuildState) {
+    if (oturum.bitti) return;
     localStorage.setItem(KEY + this.me, JSON.stringify(s));
     this.send(s);
     void this.store?.save(s);

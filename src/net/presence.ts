@@ -1,6 +1,7 @@
 // Canlı dünya kanalı: kim çevrimiçi (presence) ve konumlar (broadcast, saniyede ~10).
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { sb, type Oyuncu } from './supabase';
+import { oturum, oturumuBitir } from './session';
 import type { BuildState } from '../lego/sets';
 import type { BlockEdit } from '../world/buildMode';
 import type { SesMesaj } from './voice';
@@ -40,6 +41,11 @@ export class DunyaKanali {
         const m = payload as SesMesaj;
         if (m && typeof m.from === 'string' && m.from !== ben.id && typeof m.t === 'string') this.onSes(m);
       })
+      .on('broadcast', { event: 'oturum' }, ({ payload }) => {
+        const o = payload as { id?: string; sid?: string; at?: number };
+        // yeni açılan cihaz bunu yalnız ilk bağlanışında gönderir: geldiyse yeni olan odur
+        if (o?.id === ben.id && typeof o.sid === 'string' && o.sid !== oturum.sid) this.kapat();
+      })
       .on('broadcast', { event: 'sifirla' }, ({ payload }) => {
         const ne = (payload as { ne?: unknown })?.ne;
         if (ne === 'lego' || ne === 'blok' || ne === 'hepsi') this.onSifirla(ne);
@@ -49,7 +55,11 @@ export class DunyaKanali {
         if (e && [e.x, e.y, e.z].every(Number.isInteger) && typeof e.b === 'string') this.onBlok(e);
       })
       .on('presence', { event: 'join' }, ({ newPresences }) => {
-        for (const p of newPresences as unknown as Kisi[]) if (p.id !== ben.id) this.onKatildi(p);
+        for (const p of newPresences as unknown as (Kisi & { sid?: string; at?: number })[]) {
+          if (p.id !== ben.id) this.onKatildi(p);
+          // bağlantım koptu ve geri geldi: bu arada aynı hesapla başka cihaz açılmışsa ben eskiyim
+          else if (this.yenidenBaglandim && typeof p.sid === 'string' && p.sid !== oturum.sid) { this.kapat(); return; }
+        }
         if (this.yapim) this.yapimGonder(this.yapim); // yeni gelen bizim yapımı da görsün
       })
       .on('presence', { event: 'leave' }, ({ leftPresences }) => {
@@ -57,7 +67,12 @@ export class DunyaKanali {
       })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
-          this.ch.track({ id: ben.id, ad: ben.ad, renk: ben.renk });
+          if (oturum.bitti) return;
+          this.ch.track({ id: ben.id, ad: ben.ad, renk: ben.renk, sid: oturum.sid, at: oturum.at });
+          // aynı hesapla açık eski cihaz varsa dursun (yalnız ilk bağlanışta; kopup gelince değil)
+          if (!this.baglandi) this.ch.send({ type: 'broadcast', event: 'oturum', payload: { id: ben.id, sid: oturum.sid, at: oturum.at } });
+          else this.yenidenBaglandim = true;
+          this.baglandi = true;
           this.lastSent = 0; // yeni katılan bizi hemen görsün
           if (this.yapim) this.yapimGonder(this.yapim);
         }
@@ -67,6 +82,16 @@ export class DunyaKanali {
   /** Her karede çağrılır; değiştiyse saniyede 10 kez, durursa 2 saniyede bir gönderir. */
   /** benim karakterim (hesap panelinden seçilir) */
   karakter: 'kiz' | 'erkek' = 'erkek';
+
+  private baglandi = false;
+  private yenidenBaglandim = false;
+
+  /** başka cihazdan girildi: kanaldan çık, ekranı kapat */
+  kapat() {
+    if (oturum.bitti) return;
+    oturumuBitir();
+    void this.ch.untrack().finally(() => void sb.removeChannel(this.ch));
+  }
 
   konumGonder(now: number, x: number, y: number, z: number, yaw: number, uc: boolean) {
     const l = this.last;

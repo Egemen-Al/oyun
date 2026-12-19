@@ -230,3 +230,8 @@ body { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 button, .magaza-panel, .parca-envanter, .blok-envanter, .ayar-panel { touch-action: manipulation; }
 body.dokunmatik-cihaz input, body.dokunmatik-cihaz textarea { font-size: 16px !important; }
 input, textarea { -webkit-user-select: text; user-select: text; }
+.oturum-bitti { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #0b0f1fcc; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff; font: 15px/1.45 system-ui, -apple-system, sans-serif; }
+.oturum-bitti > div { max-width: 340px; margin: 16px; padding: 22px; border-radius: 18px; background: #151a2e; box-shadow: 0 20px 60px #000a; text-align: center; }
+.oturum-bitti b { font-size: 18px; }
+.oturum-bitti p { opacity: .8; }
+.oturum-bitti button { padding: 10px 20px; border: 0; border-radius: 999px; background: #fff; color: #111; font: 600 15px system-ui, sans-serif; cursor: pointer; }
