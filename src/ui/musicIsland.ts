@@ -141,13 +141,17 @@ export function mountMusicIsland(m: Muzik) {
   const girisDugme = el('button', 'muzik-spotify', 'Spotify\'a bağlan');
   girisDugme.type = 'button';
   girisDugme.addEventListener('click', () => void m.login());
-  girisKutu.append(el('b', '', 'Müzik'), el('p', '', 'Spotify hesabınla bağlan: şarkı ara, çal, listelerini aç, birlikte liste yap.'), girisDugme);
+  girisKutu.append(el('b', '', 'Müzik'), el('p', '', 'Spotify hesabınla bağlan: şarkı ara, çal, listelerini aç, birlikte liste yap. Spotify\'ı bağlı biri oyundaysa onun müziğini buradan hesapsız da yönetebilirsin.'), girisDugme);
 
   const alt = el('div', 'muzik-alt');
   const cikis = el('button', 'muzik-link', 'Spotify bağlantısını kes');
   cikis.type = 'button';
   cikis.addEventListener('click', () => { if (confirm('Spotify bağlantısı kesilsin mi?')) m.logout(); });
-  alt.append(el('span', '', 'Spotify ile'), cikis);
+  const altYazi = el('span', '', 'Spotify ile');
+  const kendiGiris = el('button', 'muzik-link', 'Kendi Spotify\'ımla bağlan');
+  kendiGiris.type = 'button';
+  kendiGiris.addEventListener('click', () => void m.login());
+  alt.append(altYazi, cikis, kendiGiris);
 
   // ---------- sekme içerikleri ----------
   const aramaKutu = el('input', 'muzik-ara') as HTMLInputElement;
@@ -158,7 +162,7 @@ export function mountMusicIsland(m: Muzik) {
   let aramaT = 0;
   aramaKutu.addEventListener('input', () => {
     clearTimeout(aramaT);
-    aramaT = window.setTimeout(async () => sarkilar(aramaSonuc, await m.api.search(aramaKutu.value).catch(() => [])), 300);
+    aramaT = window.setTimeout(async () => sarkilar(aramaSonuc, await m.search(aramaKutu.value).catch(() => [])), 300);
   });
 
   /** şarkı satırları: dokun → çal, + → kuyruğa, ♥ → ortak listeye */
@@ -186,7 +190,7 @@ export function mountMusicIsland(m: Muzik) {
       const i = el('img') as HTMLImageElement; i.src = p.image; i.alt = ''; i.loading = 'lazy';
       const y = el('div', 'muzik-satir-yazi'); y.append(el('b', '', p.name), el('span', '', `${p.count} şarkı · ${p.owner}${p.collaborative ? ' · ortak' : ''}`));
       const ac = el('button', 'muzik-satir-cal'); ac.type = 'button'; ac.append(i, y); ac.title = 'Şarkıları göster';
-      ac.addEventListener('click', async () => { kutu.replaceChildren(el('p', 'muzik-bos', 'Yükleniyor…')); sarkilar(kutu, await m.api.playlistTracks(p.id).catch(() => []), p.uri); });
+      ac.addEventListener('click', async () => { kutu.replaceChildren(el('p', 'muzik-bos', 'Yükleniyor…')); sarkilar(kutu, await m.playlistTracks(p.id).catch(() => []), p.uri); });
       const cal = dugme(IKON.play, 'Listeyi çal', () => void m.playPlaylist(p), 'kucuk');
       r.append(ac, cal);
       return r;
@@ -203,11 +207,11 @@ export function mountMusicIsland(m: Muzik) {
       yeni.type = 'button';
       yeni.addEventListener('click', async () => {
         const n = prompt('Listenin adı?');
-        if (n?.trim()) { await m.api.createPlaylist(n.trim()).catch(() => null); void doldur(); }
+        if (n?.trim()) { await m.createPlaylist(n.trim()).catch(() => null); void doldur(); }
       });
       const kutu = el('div', 'muzik-liste');
       panel.replaceChildren(yeni, kutu);
-      listeler(kutu, await m.api.playlists().catch(() => []));
+      listeler(kutu, await m.playlistsList().catch(() => []));
     } else if (sekme === 'ortak') {
       if (!m.shared) {
         const yap = el('button', 'muzik-spotify', 'Ortak liste oluştur');
@@ -248,11 +252,17 @@ export function mountMusicIsland(m: Muzik) {
     ada.classList.toggle('caliyor', calan);
     hapKapak.hidden = !t;
     if (t && hapKapak.src !== t.image) hapKapak.src = t.image;
-    hapYazi.textContent = !m.loggedIn ? '♪ Müzik' : t ? t.name : '♪ Müzik';
+    hapYazi.textContent = !m.ready ? '♪ Müzik' : t ? t.name : '♪ Müzik';
     hap.setAttribute('aria-label', t ? `Müzik: ${t.name}, ${t.artists}` : 'Müziği aç');
     if (!acik) return;
 
-    if (!m.loggedIn) { kart.replaceChildren(girisKutu); return; }
+    if (!m.ready) { kart.replaceChildren(girisKutu); return; }
+    altYazi.textContent = m.guest ? `${m.host!.ad}'in Spotify'ı` : 'Spotify ile';
+    cikis.hidden = m.guest;
+    kendiGiris.hidden = !m.guest;
+    sekmeDugme.cihaz.hidden = m.guest;
+    birlikte.hidden = m.guest;
+    if (m.guest && sekme === 'cihaz') sekme = null;
     kapak.hidden = !t;
     if (t && kapak.src !== t.image) kapak.src = t.image;
     ad.textContent = t?.name ?? 'Şu an bir şey çalmıyor';
@@ -298,6 +308,9 @@ export function mountMusicIsland(m: Muzik) {
     kalan.textContent = '-' + sure(t.ms - p);
   }
   setInterval(tick, 500);
+  // ev sahibinden ses kesilince misafir ekranı güncellensin
+  let eskiHazir = m.ready;
+  setInterval(() => { if (m.ready !== eskiHazir) { eskiHazir = m.ready; render(); } }, 5000);
 
   m.onChange = render;
   render();

@@ -7,7 +7,14 @@ import { WebPlayer, sdkSupported } from './webPlayer';
 /** Oyun kanalından giden/gelen müzik mesajları */
 export type MuzikMesaj =
   | { t: 'liste'; from: string; ad: string; id: string; uri: string; name: string }
-  | { t: 'calan'; from: string; ad: string; uri: string; pos: number; at: number; playing: boolean };
+  | { t: 'calan'; from: string; ad: string; uri: string; pos: number; at: number; playing: boolean }
+  /** Spotify'a bağlı olan (ev sahibi) çalanı herkese duyurur */
+  | { t: 'durum'; from: string; ad: string; s: PlayState | null; shared: Muzik['shared'] }
+  /** Spotify'ı olmayan (misafir) ev sahibinden bir şey ister */
+  | { t: 'istek'; from: string; ad: string; to: string; rid: string; ne: Istek; q?: string; uri?: string; ctx?: string; v?: number }
+  | { t: 'yanit'; from: string; ad: string; to: string; rid: string; tracks?: Track[]; playlists?: Playlist[]; hata?: string };
+
+export type Istek = 'ara' | 'cal' | 'liste-cal' | 'kuyruk' | 'dur' | 'ileri' | 'geri' | 'seek' | 'ses' | 'karisik' | 'tekrar' | 'listeler' | 'liste' | 'ortak' | 'ortak-ekle' | 'ortak-yap' | 'liste-yap';
 
 const K_ORTAK = 'muzik-ortak-liste', K_BIRLIKTE = 'muzik-birlikte';
 
@@ -32,7 +39,12 @@ export class Muzik {
   together = localStorage.getItem(K_BIRLIKTE) === '1';
   partner: (MuzikMesaj & { t: 'calan' }) | null = null;
   error = '';
+  /** Spotify'a bağlı öteki oyuncu: ben bağlı değilsem müziği onun hesabı üzerinden yönetirim */
+  host: { id: string; ad: string; seen: number } | null = null;
   onChange: () => void = () => {};
+  private bekleyen = new Map<string, (m: MuzikMesaj & { t: 'yanit' }) => void>();
+  private durumSig = '';
+  private durumAt = 0;
   private timer = 0;
   private lastSent = '';
 
@@ -44,6 +56,10 @@ export class Muzik {
   }
 
   get loggedIn() { return this.auth.loggedIn; }
+  /** misafir: kendi Spotify'ım yok ama bağlı biri oyunda */
+  get guest() { return !this.loggedIn && !!this.host && Date.now() - this.host.seen < 45_000; }
+  /** arayüz bir şey gösterebilir mi */
+  get ready() { return this.loggedIn || this.guest; }
   get canBrowserPlay() { return sdkSupported(); }
 
   async init() {
@@ -71,6 +87,7 @@ export class Muzik {
       this.state = await this.api.state();
       this.error = '';
       this.announce();
+      this.durumGonder();
     } catch (e) { this.fail(e); }
     this.onChange();
     this.timer = window.setTimeout(() => void this.poll(), this.state?.playing ? 3000 : 8000);
@@ -98,31 +115,53 @@ export class Muzik {
     try { await f(); this.error = ''; } catch (e) { this.fail(e); }
     setTimeout(() => void this.poll(), 350);
   }
-  toggle() { return this.act(async () => (this.state?.playing ? this.api.pause() : this.api.play({ deviceId: await this.device() }))); }
-  next() { return this.act(() => this.api.next()); }
-  previous() { return this.act(() => (this.progress() > 3000 ? this.api.seek(0) : this.api.previous())); }
-  seek(ms: number) { if (this.state) { this.state.progress = ms; this.state.at = Date.now(); } return this.act(() => this.api.seek(ms)); }
-  shuffle() { return this.act(() => this.api.shuffle(!this.state?.shuffle)); }
+  /** misafirken isteği ev sahibine yolla; yanıt gerekmiyorsa beklemez */
+  private uzak(ne: Istek, x: { q?: string; uri?: string; ctx?: string; v?: number } = {}, yanit = false): Promise<MuzikMesaj & { t: 'yanit' }> {
+    const h = this.host!;
+    const rid = Math.random().toString(36).slice(2, 10);
+    this.send({ t: 'istek', from: this.oyuncu.id, ad: this.oyuncu.ad, to: h.id, rid, ne, ...x });
+    if (!yanit) return Promise.resolve({ t: 'yanit', from: h.id, ad: h.ad, to: this.oyuncu.id, rid });
+    return new Promise((res, rej) => {
+      const t = setTimeout(() => { this.bekleyen.delete(rid); rej(new Error(`${h.ad} cevap vermedi`)); }, 8000);
+      this.bekleyen.set(rid, (m) => { clearTimeout(t); this.bekleyen.delete(rid); if (m.hata) rej(new Error(m.hata)); else res(m); });
+    });
+  }
+
+  // ---------- arayüzün kullandığı, iki kipte de çalışan işlemler ----------
+  async search(q: string): Promise<Track[]> { return this.guest ? (await this.uzak('ara', { q }, true)).tracks ?? [] : this.api.search(q); }
+  async playlistsList(): Promise<Playlist[]> { return this.guest ? (await this.uzak('listeler', {}, true)).playlists ?? [] : this.api.playlists(); }
+  async playlistTracks(id: string): Promise<Track[]> { return this.guest ? (await this.uzak('liste', { uri: id }, true)).tracks ?? [] : this.api.playlistTracks(id); }
+  async createPlaylist(name: string) { if (this.guest) await this.uzak('liste-yap', { q: name }, true); else await this.api.createPlaylist(name); }
+
+  toggle() { if (this.guest) return this.uzak('dur'); return this.act(async () => (this.state?.playing ? this.api.pause() : this.api.play({ deviceId: await this.device() }))); }
+  next() { if (this.guest) return this.uzak('ileri'); return this.act(() => this.api.next()); }
+  previous() { if (this.guest) return this.uzak('geri'); return this.act(() => (this.progress() > 3000 ? this.api.seek(0) : this.api.previous())); }
+  seek(ms: number) { if (this.state) { this.state.progress = ms; this.state.at = Date.now(); } if (this.guest) return this.uzak('seek', { v: ms }); return this.act(() => this.api.seek(ms)); }
+  shuffle() { if (this.guest) return this.uzak('karisik'); return this.act(() => this.api.shuffle(!this.state?.shuffle)); }
   repeat() {
+    if (this.guest) return this.uzak('tekrar');
     const n = { off: 'context', context: 'track', track: 'off' } as const;
     return this.act(() => this.api.repeat(n[this.state?.repeat ?? 'off']));
   }
   /** ses: tarayıcıda çalıyorsa çalarınki, değilse cihazınki (telefonlarda Spotify izin vermeyebilir) */
   async volume(pct: number) {
+    if (this.guest) { if (this.state?.device) this.state.device.volume = pct; await this.uzak('ses', { v: pct }); return; }
     if (this.state?.device && this.state.device.id === this.web.deviceId) { await this.web.setVolume(pct / 100); this.state.device.volume = pct; return; }
     if (this.state?.device) this.state.device.volume = pct;
     return this.act(() => this.api.volume(pct));
   }
   playTrack(t: Track, context?: string) {
+    if (this.guest) return this.uzak('cal', { uri: t.uri, ctx: context });
     return this.act(async () => this.api.play(context ? { context, offset: t.uri, deviceId: await this.device() } : { uris: [t.uri], deviceId: await this.device() }));
   }
-  playPlaylist(p: Playlist) { return this.act(async () => this.api.play({ context: p.uri, deviceId: await this.device() })); }
-  queue(t: Track) { return this.act(() => this.api.queue(t.uri)); }
+  playPlaylist(p: Playlist) { if (this.guest) return this.uzak('liste-cal', { ctx: p.uri }); return this.act(async () => this.api.play({ context: p.uri, deviceId: await this.device() })); }
+  queue(t: Track) { if (this.guest) return this.uzak('kuyruk', { uri: t.uri }); return this.act(() => this.api.queue(t.uri)); }
   async devices(): Promise<Device[]> { try { return await this.api.devices(); } catch (e) { this.fail(e); return []; } }
   transfer(d: Device) { return this.act(() => this.api.transfer(d.id, true)); }
 
   // ---------- ortak liste ----------
   async createShared(name: string) {
+    if (this.guest) { try { await this.uzak('ortak-yap', { q: name }, true); } catch (e) { this.fail(e); } return; }
     try {
       const p = await this.api.createPlaylist(name, true, 'Kış Dünyası ortak listemiz');
       this.setShared({ id: p.id, uri: p.uri, name: p.name, from: this.oyuncu.id });
@@ -141,17 +180,62 @@ export class Muzik {
   }
   async addToShared(t: Track) {
     if (!this.shared) return;
+    if (this.guest) { await this.uzak('ortak-ekle', { uri: t.uri }); return; }
     try { await this.api.addToPlaylist(this.shared.id, [t.uri]); this.error = ''; } catch (e) { this.fail(e); }
     this.onChange();
   }
-  sharedTracks() { return this.shared ? this.api.playlistTracks(this.shared.id) : Promise.resolve([]); }
+  async sharedTracks(): Promise<Track[]> {
+    if (!this.shared) return [];
+    if (this.guest) return (await this.uzak('ortak', {}, true)).tracks ?? [];
+    return this.api.playlistTracks(this.shared.id);
+  }
   private setShared(s: Muzik['shared']) {
     this.shared = s;
     localStorage.setItem(K_ORTAK, JSON.stringify(s));
     this.onChange();
   }
+  /** ev sahibiysem çalanı herkese duyur (değişince ya da 15 sn'de bir) */
+  durumGonder(zorla = false) {
+    if (!this.loggedIn) return;
+    const s = this.state;
+    const sig = `${s?.track?.uri}|${s?.playing}|${s?.shuffle}|${s?.repeat}|${s?.device?.volume}|${this.shared?.id}|${Math.round((s?.progress ?? 0) / 10000)}`;
+    if (!zorla && sig === this.durumSig && Date.now() - this.durumAt < 15000) return;
+    this.durumSig = sig;
+    this.durumAt = Date.now();
+    this.send({ t: 'durum', from: this.oyuncu.id, ad: this.oyuncu.ad, s, shared: this.shared });
+  }
+
+  /** misafirin isteğini kendi Spotify'ımla yap */
+  private async isteYanit(m: MuzikMesaj & { t: 'istek' }) {
+    if (!this.loggedIn || m.to !== this.oyuncu.id) return;
+    const yanit = (x: { tracks?: Track[]; playlists?: Playlist[]; hata?: string } = {}) => this.send({ t: 'yanit', from: this.oyuncu.id, ad: this.oyuncu.ad, to: m.from, rid: m.rid, ...x });
+    try {
+      switch (m.ne) {
+        case 'ara': return yanit({ tracks: await this.api.search(String(m.q ?? '')) });
+        case 'listeler': return yanit({ playlists: await this.api.playlists() });
+        case 'liste': return yanit({ tracks: await this.api.playlistTracks(String(m.uri)) });
+        case 'ortak': return yanit({ tracks: await this.sharedTracks() });
+        case 'liste-yap': await this.api.createPlaylist(String(m.q ?? 'Yeni liste')); return yanit();
+        case 'ortak-yap': await this.createShared(String(m.q ?? 'Ortak liste')); return yanit();
+        case 'cal': if (m.uri) await this.playTrack({ uri: m.uri } as Track, m.ctx); break;
+        case 'liste-cal': if (m.ctx) await this.playPlaylist({ uri: m.ctx } as Playlist); break;
+        case 'kuyruk': if (m.uri) await this.queue({ uri: m.uri } as Track); break;
+        case 'ortak-ekle': if (m.uri) await this.addToShared({ uri: m.uri } as Track); break;
+        case 'dur': await this.toggle(); break;
+        case 'ileri': await this.next(); break;
+        case 'geri': await this.previous(); break;
+        case 'seek': await this.seek(Number(m.v ?? 0)); break;
+        case 'ses': await this.volume(Number(m.v ?? 50)); break;
+        case 'karisik': await this.shuffle(); break;
+        case 'tekrar': await this.repeat(); break;
+      }
+    } catch (e) { return yanit({ hata: String((e as Error)?.message ?? e) }); }
+    setTimeout(() => this.durumGonder(true), 600);
+  }
+
   /** yeni gelen oyuncu ortak listeyi öğrensin */
   announceShared() {
+    this.durumGonder(true);
     const s = this.shared;
     if (s) this.send({ t: 'liste', from: this.oyuncu.id, ad: this.oyuncu.ad, id: s.id, uri: s.uri, name: s.name });
   }
@@ -188,11 +272,23 @@ export class Muzik {
   /** oyun kanalından gelen müzik mesajı */
   receive(m: MuzikMesaj) {
     if (m.from === this.oyuncu.id) return;
+    if (m.t === 'durum') {
+      if (this.loggedIn) return;
+      this.host = { id: m.from, ad: m.ad, seen: Date.now() };
+      this.state = m.s ? { ...m.s, at: Date.now() } : null;
+      this.shared = m.shared;
+      this.onChange();
+      return;
+    }
+    if (m.t === 'istek') { void this.isteYanit(m); return; }
+    if (m.t === 'yanit') { if (m.to === this.oyuncu.id) this.bekleyen.get(m.rid)?.(m); return; }
     if (m.t === 'liste') {
+      if (!this.loggedIn) return; // misafir ortak listeyi ev sahibinin durumundan görür
       if (this.shared?.id === m.id) return;
       this.invite = m;
       this.onChange();
     } else {
+      if (!this.loggedIn) return;
       this.partner = m;
       this.onChange();
       void this.followPartner();

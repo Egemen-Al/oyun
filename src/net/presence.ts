@@ -46,7 +46,7 @@ export class DunyaKanali {
       })
       .on('broadcast', { event: 'muzik' }, ({ payload }) => {
         const m = payload as import('../music/music').MuzikMesaj;
-        if (m && typeof m.from === 'string' && m.from !== ben.id && (m.t === 'liste' || m.t === 'calan')) this.onMuzik(m);
+        if (m && typeof m.from === 'string' && m.from !== ben.id && ['liste', 'calan', 'durum', 'istek', 'yanit'].includes(m.t)) this.onMuzik(m);
       })
       .on('broadcast', { event: 'sifirla' }, ({ payload }) => {
         const ne = (payload as { ne?: unknown })?.ne;

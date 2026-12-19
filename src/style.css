@@ -315,3 +315,4 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .muzik-alt { display: flex; justify-content: space-between; align-items: center; font-size: 11px; opacity: .7; padding-top: 2px; }
 body.dokunmatik-cihaz .muzik-ada:not(.acik) { width: 150px; }
 body.dokunmatik-cihaz .muzik-ada.caliyor:not(.acik) { width: 190px; }
+.muzik-ada [hidden] { display: none !important; }

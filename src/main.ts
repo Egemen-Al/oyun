@@ -163,8 +163,8 @@ world.load().then(async () => {
     const k2 = kanal;
     ses = new SesliSohbet(ben.id, (m) => k2.sesGonder(m));
     kanal.onSes = (m) => void ses?.receive(m);
-    // Müzik (Spotify): istemci kimliği .env'de VITE_SPOTIFY_CLIENT_ID olarak verilince açılır
-    const spotifyId = import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined;
+    // Müzik (Spotify): Egemen'in Spotify uygulaması (istemci kimliği gizli değildir; .env ile değiştirilebilir)
+    const spotifyId = (import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined) || 'ba3773a59bed409d968ea3ca69a7beb7';
     if (spotifyId) {
       const k3 = kanal;
       void import('./music/music').then(async ({ Muzik }) => {
