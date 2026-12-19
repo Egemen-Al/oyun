@@ -166,7 +166,14 @@ export class Muzik {
     return this.act(async () => this.api.play(context ? { context, offset: t.uri, deviceId: await this.device() } : { uris: [t.uri], deviceId: await this.device() }));
   }
   playPlaylist(p: Playlist) { if (this.guest) return this.uzak('liste-cal', { ctx: p.uri }); return this.act(async () => this.api.play({ context: p.uri, deviceId: await this.device() })); }
-  queue(t: Track) { if (this.guest) return this.uzak('kuyruk', { uri: t.uri }); return this.act(() => this.api.queue(t.uri)); }
+  /** sıraya ekle; hiçbir şey çalmıyorsa (sıra yok) şarkıyı doğrudan sitedeki çalarda başlat */
+  queue(t: Track) {
+    if (this.guest) return this.uzak('kuyruk', { uri: t.uri });
+    return this.act(async () => {
+      if (!this.state?.device?.active) return this.api.play({ uris: [t.uri], deviceId: await this.device() });
+      return this.api.queue(t.uri);
+    });
+  }
   async devices(): Promise<Device[]> { try { return await this.api.devices(); } catch (e) { this.fail(e); return []; } }
   transfer(d: Device) { return this.act(() => this.api.transfer(d.id, true)); }
 

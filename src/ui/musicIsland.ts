@@ -171,7 +171,7 @@ export function mountMusicIsland(m: Muzik) {
     const calanUri = m.state?.track?.uri;
     kutu.replaceChildren(...list.map((t, n) => {
       const r = el('div', 'muzik-satir');
-      const sirayaEkle = () => { void m.queue(t); bildir(`Sıraya eklendi: ${t.name}`); };
+      const sirayaEkle = () => { const bos = !m.state?.device?.active; void m.queue(t); bildir(bos ? `Çalıyor: ${t.name}` : `Sıraya eklendi: ${t.name}`); };
       const ortagaEkle = m.shared && context !== m.shared.uri ? () => { void m.addToShared(t); bildir(`"${m.shared!.name}" listesine eklendi`); } : undefined;
       const arka = el('div', 'muzik-satir-arka');
       const solIkon = el('span', 'sag-ikon'); solIkon.innerHTML = IKON.queue;
@@ -298,7 +298,8 @@ export function mountMusicIsland(m: Muzik) {
         return b;
       }));
       if (!d.length) kutu.append(el('p', 'muzik-bos', m.canBrowserPlay ? 'Çalar hazırlanıyor… Premium yoksa telefonda Spotify\'ı aç.' : 'Telefonda ya da bilgisayarda Spotify uygulamasını aç, burada görünür.'));
-      panel.replaceChildren(el('p', 'muzik-ipucu', 'Müzik nereden çalsın?'), kutu);
+      const durum = !m.canBrowserPlay ? 'Bu cihazın tarayıcısı Spotify çalamıyor (telefon/tablet).' : m.web.deviceId ? 'Bu sitedeki çalar hazır ✓' : m.web.started ? 'Bu sitedeki çalar bağlanıyor…' : 'Bu sitedeki çalar kapalı';
+      panel.replaceChildren(el('p', 'muzik-ipucu', durum), el('p', 'muzik-ipucu', 'Müzik nereden çalsın?'), kutu);
     }
   }
 
