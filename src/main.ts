@@ -141,6 +141,8 @@ world.load().then(async () => {
   let kanal: DunyaKanali | null = null;
   /** oyunda olan öteki oyuncular (ortak sette boştaki torbalar için) */
   const cevrimici = new Set<string>();
+  /** Tab listesi için: oyundaki öteki oyuncuların adı ve rengi */
+  const kisiler = new Map<string, { id: string; ad: string; renk: string }>();
   let builds: BuildManager | null = null;
   // Yönetici haritayı sıfırlayınca: bu cihazdaki kayıtları da sil, sayfayı yenile
   const haritaSifirlandi = (ne: string) => {
@@ -159,8 +161,16 @@ world.load().then(async () => {
     const setKar = () => { k.karakter = localStorage.getItem('karakter') === 'kiz' ? 'kiz' : 'erkek'; };
     setKar();
     addEventListener('karakter', setKar);
-    kanal.onKatildi = (k) => { remote.katildi(k); cevrimici.add(k.id); builds?.setOnline(k.id, true); };
-    kanal.onAyrildi = (id) => { remote.ayrildi(id); void ses?.receive({ from: id, t: 'hosca' }); cevrimici.delete(id); builds?.setOnline(id, false); };
+    kanal.onKatildi = (k) => { remote.katildi(k); cevrimici.add(k.id); kisiler.set(k.id, k); builds?.setOnline(k.id, true); };
+    kanal.onAyrildi = (id) => { remote.ayrildi(id); void ses?.receive({ from: id, t: 'hosca' }); cevrimici.delete(id); kisiler.delete(id); builds?.setOnline(id, false); };
+    // bilgisayarda Tab basılıyken: oyuncular ve pingleri
+    if (!input.touch) {
+      const k4 = kanal;
+      void import('./ui/oyuncuListesi').then(({ mountOyuncuListesi }) => mountOyuncuListesi(
+        () => [{ id: ben.id, ad: ben.ad, renk: ben.renk, ben: true, ping: k4.sunucuPing }, ...[...kisiler.values()].map((k) => ({ ...k, ben: false, ping: k4.pingler.get(k.id) ?? null }))],
+        () => k4.pingOlc(),
+      ));
+    }
     kanal.onKonum = (k) => remote.konum(k, performance.now());
     kanal.onSifirla = (ne) => haritaSifirlandi(ne);
     const k2 = kanal;

@@ -29,8 +29,12 @@ export class DunyaKanali {
   onYeniGelen: () => void = () => {};
   /** sesli sohbet kurulum mesajı */
   onSes: (m: SesMesaj) => void = () => {};
+  /** benim sunucuya gecikmem (ms) ve öbürlerinin kendi bildirdiği gecikme */
+  sunucuPing: number | null = null;
+  pingler = new Map<string, number>();
 
   constructor(private ben: Oyuncu) {
+    sb.realtime.onHeartbeat((s, ms) => { if (s === 'ok' && typeof ms === 'number' && ms >= 0) this.sunucuPing = ms; });
     this.ch = sb.channel('dunya', { config: { private: true, presence: { key: ben.id }, broadcast: { self: false } } });
     this.ch
       .on('broadcast', { event: 'konum' }, ({ payload }) => {
@@ -53,6 +57,17 @@ export class DunyaKanali {
       .on('broadcast', { event: 'muzik' }, ({ payload }) => {
         const m = payload as import('../music/music').MuzikMesaj;
         if (m && typeof m.from === 'string' && m.from !== ben.id && ['liste', 'calan', 'durum', 'istek', 'yanit'].includes(m.t)) this.onMuzik(m);
+      })
+      .on('broadcast', { event: 'ping' }, ({ payload }) => {
+        const p = payload as { from?: string; t?: number };
+        if (typeof p?.from === 'string' && p.from !== ben.id && typeof p.t === 'number')
+          this.ch.send({ type: 'broadcast', event: 'pong', payload: { from: ben.id, to: p.from, t: p.t, s: this.sunucuPing } });
+      })
+      .on('broadcast', { event: 'pong' }, ({ payload }) => {
+        const p = payload as { from?: string; to?: string; t?: number; s?: number | null };
+        if (p?.to !== ben.id || typeof p.from !== 'string' || typeof p.t !== 'number') return;
+        // öbürünün kendi sunucu gecikmesi biliniyorsa o, yoksa bizden ona gidip gelme süresi
+        this.pingler.set(p.from, typeof p.s === 'number' ? p.s : Date.now() - p.t);
       })
       .on('broadcast', { event: 'sifirla' }, ({ payload }) => {
         const ne = (payload as { ne?: unknown })?.ne;
@@ -123,6 +138,12 @@ export class DunyaKanali {
 
   sifirlaGonder(ne: string) {
     return this.ch.send({ type: 'broadcast', event: 'sifirla', payload: { ne } });
+  }
+
+  /** gecikmeleri ölç: sunucuya bir yokla, öbürlerine ping gönder */
+  pingOlc() {
+    void sb.realtime.sendHeartbeat();
+    this.ch.send({ type: 'broadcast', event: 'ping', payload: { from: this.ben.id, t: Date.now() } });
   }
 
   muzikGonder(m: import('../music/music').MuzikMesaj) {

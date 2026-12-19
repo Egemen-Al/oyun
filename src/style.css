@@ -386,3 +386,22 @@ body.dokunmatik-cihaz .muzik-satir:hover .muzik-satir-on { background: transpare
 .muzik-sekmeler button { background: #ffffff1f; }
 .muzik-ara { background: #ffffff1f; }
 .muzik-bilgi b, .muzik-satir-yazi b { text-shadow: 0 1px 6px #0006; }
+
+/* Tab basılıyken oyuncu listesi (yalnız bilgisayar) */
+.oyuncu-listesi { position: fixed; z-index: 12; left: 50%; top: 18%; transform: translateX(-50%); width: min(420px, calc(100vw - 40px)); padding: 14px 16px 10px; border-radius: 18px; background: #0b0e16d9; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 18px 50px #000a, inset 0 0 0 1px #ffffff1a; color: #fff; font: 14px/1.3 system-ui, sans-serif; pointer-events: none; animation: oyuncu-gir .14s ease-out; }
+.oyuncu-listesi[hidden] { display: none; }
+@keyframes oyuncu-gir { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translateX(-50%); } }
+.oyuncu-listesi-bas { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px 8px; border-bottom: 1px solid #ffffff1f; margin-bottom: 6px; }
+.oyuncu-listesi-bas b { font-size: 15px; letter-spacing: .3px; }
+.oyuncu-listesi-bas span { opacity: .6; font-size: 12.5px; }
+.oyuncu-satir { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-radius: 10px; }
+.oyuncu-satir.ben { background: #ffffff0f; }
+.oyuncu-satir > i { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #0006; }
+.oyuncu-ad { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.oyuncu-ping { display: inline-flex; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; font-size: 12.5px; min-width: 70px; justify-content: flex-end; }
+.oyuncu-ping em { width: 3px; border-radius: 1px; background: currentColor; opacity: .25; }
+.oyuncu-ping em:nth-child(1) { height: 5px; } .oyuncu-ping em:nth-child(2) { height: 8px; } .oyuncu-ping em:nth-child(3) { height: 11px; margin-right: 6px; }
+.oyuncu-ping.iyi { color: #7dffa0; } .oyuncu-ping.iyi em { opacity: 1; }
+.oyuncu-ping.orta { color: #ffd66b; } .oyuncu-ping.orta em:nth-child(-n+2) { opacity: 1; }
+.oyuncu-ping.kotu { color: #ff7a7a; } .oyuncu-ping.kotu em:nth-child(1) { opacity: 1; }
+.oyuncu-ping.yok { color: #ffffff80; }
