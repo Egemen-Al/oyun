@@ -12,6 +12,27 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') 
   if (text) e.textContent = text;
   return e;
 };
+/** kapağın baskın rengi (parlıklığı ayarlanmış), okunamazsa null */
+function baskinRenk(img: HTMLImageElement): string | null {
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 12;
+    const g = c.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(img, 0, 0, 12, 12);
+    const d = g.getImageData(0, 0, 12, 12).data;
+    let r = 0, gr = 0, b = 0, w = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+      const k = 0.15 + (mx - mn) / 255; // canlı renkler daha çok sayılsın
+      r += d[i] * k; gr += d[i + 1] * k; b += d[i + 2] * k; w += k;
+    }
+    if (!w) return null;
+    const [R, G, B] = [r / w, gr / w, b / w];
+    const mx = Math.max(R, G, B, 1), olcek = Math.min(2.2, 200 / mx);
+    return `rgb(${Math.round(R * olcek)}, ${Math.round(G * olcek)}, ${Math.round(B * olcek)})`;
+  } catch { return null; }
+}
+
 const sure = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 const IKON = {
@@ -46,7 +67,29 @@ export function mountMusicIsland(m: Muzik) {
 
   // açık hâl
   const kart = el('div', 'muzik-kart');
-  ada.append(hap, kart);
+  // arka plan: çalan şarkının kapağı, bulanık; şarkı değişince yumuşakça geçer
+  const arka = [el('div', 'muzik-fon'), el('div', 'muzik-fon')];
+  const karartma = el('div', 'muzik-fon-karart');
+  let fonAktif = 0, fonResim = '';
+  function fon(url: string) {
+    if (url === fonResim) return;
+    fonResim = url;
+    if (!url) { for (const a of arka) a.classList.remove('gorunur'); ada.style.removeProperty('--muzik-renk'); return; }
+    const yeni = arka[1 - fonAktif], eski = arka[fonAktif];
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (fonResim !== url) return;
+      yeni.style.backgroundImage = `url("${url}")`;
+      yeni.classList.add('gorunur');
+      eski.classList.remove('gorunur');
+      fonAktif = 1 - fonAktif;
+      const r = baskinRenk(img);
+      if (r) ada.style.setProperty('--muzik-renk', r); else ada.style.removeProperty('--muzik-renk');
+    };
+    img.src = url;
+  }
+  ada.append(...arka, karartma, hap, kart);
 
   let acik = false;
   let sekme: Sekme | null = null;
@@ -309,6 +352,7 @@ export function mountMusicIsland(m: Muzik) {
     ada.classList.toggle('caliyor', calan);
     hapKapak.hidden = !t;
     if (t && hapKapak.src !== t.image) hapKapak.src = t.image;
+    fon(m.ready && t?.image ? t.image : '');
     hapYazi.textContent = !m.ready ? '♪ Müzik' : t ? t.name : '♪ Müzik';
     hap.setAttribute('aria-label', t ? `Müzik: ${t.name}, ${t.artists}` : 'Müziği aç');
     if (!acik) return;
