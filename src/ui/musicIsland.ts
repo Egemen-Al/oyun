@@ -147,7 +147,7 @@ export function mountMusicIsland(m: Muzik) {
   const alt = el('div', 'muzik-alt');
   const cikis = el('button', 'muzik-link', 'Spotify bağlantısını kes');
   cikis.type = 'button';
-  cikis.addEventListener('click', () => { if (confirm('Spotify bağlantısı kesilsin mi?')) m.logout(); });
+  cikis.addEventListener('click', () => { if (confirm('Spotify bağlantısı kesilsin mi? İkinizin de bütün cihazlarından çıkar, yeniden bağlanmak gerekir.')) m.logout(); });
   const altYazi = el('span', '', 'Spotify ile');
   const kendiGiris = el('button', 'muzik-link', 'Kendi Spotify\'ımla bağlan');
   kendiGiris.type = 'button';

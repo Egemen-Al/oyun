@@ -1,6 +1,6 @@
 // Müzik: Spotify girişini, çalma durumunu, ortak listeyi ve "birlikte dinle"yi tek yerde toplar.
 // Arayüz (src/ui/musicIsland.ts) yalnızca bunu kullanır.
-import { SpotifyAuth } from './spotifyAuth';
+import { SpotifyAuth, type OrtakJetonDeposu } from './spotifyAuth';
 import { SpotifyApi, SpotifyError, type Device, type Playlist, type PlayState, type Track } from './spotifyApi';
 import { WebPlayer, sdkSupported } from './webPlayer';
 
@@ -45,13 +45,14 @@ export class Muzik {
   private bekleyen = new Map<string, (m: MuzikMesaj & { t: 'yanit' }) => void>();
   private durumSig = '';
   private durumAt = 0;
+  private sonDeneme = 0;
   private timer = 0;
   private lastSent = '';
 
-  constructor(clientId: string, private oyuncu: { id: string; ad: string }, private send: (m: MuzikMesaj) => void) {
-    this.auth = new SpotifyAuth(clientId);
+  constructor(clientId: string, private oyuncu: { id: string; ad: string }, private send: (m: MuzikMesaj) => void, ortak: OrtakJetonDeposu | null = null) {
+    this.auth = new SpotifyAuth(clientId, localStorage, ortak);
     this.api = new SpotifyApi(() => this.auth.access(), () => this.auth.refresh());
-    this.web = new WebPlayer(() => this.auth.access());
+    this.web = new WebPlayer(() => this.auth.access(), `Kış Dünyası · ${oyuncu.ad}`);
     try { this.shared = JSON.parse(localStorage.getItem(K_ORTAK) ?? 'null'); } catch { this.shared = null; }
   }
 
@@ -64,6 +65,7 @@ export class Muzik {
 
   async init() {
     await this.auth.handleRedirect().catch(() => false);
+    await this.auth.yukle();
     if (!this.auth.loggedIn) { this.onChange(); return; }
     try {
       this.me = await this.api.me();
@@ -77,7 +79,7 @@ export class Muzik {
   }
 
   login() { return this.auth.login(); }
-  logout() { this.web.stop(); this.auth.logout(); this.me = null; this.state = null; this.onChange(); }
+  logout() { this.web.stop(); this.auth.logout(true); this.me = null; this.state = null; this.onChange(); }
 
   /** çalma durumunu yenile; açıkken sık, kapalıyken seyrek */
   async poll() {
@@ -276,6 +278,8 @@ export class Muzik {
     if (m.from === this.oyuncu.id) return;
     if (m.t === 'durum') {
       if (this.loggedIn) return;
+      // öbürü az önce bağlandıysa jeton Supabase'dedir: ben de doğrudan bağlanayım
+      if (Date.now() - this.sonDeneme > 60_000) { this.sonDeneme = Date.now(); void this.auth.yukle().then(() => { if (this.loggedIn) void this.init(); }); }
       this.host = { id: m.from, ad: m.ad, seen: Date.now() };
       this.state = m.s ? { ...m.s, at: Date.now() } : null;
       this.shared = m.shared;

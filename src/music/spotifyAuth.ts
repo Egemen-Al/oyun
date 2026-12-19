@@ -23,6 +23,17 @@ const K_TOKEN = 'spotify-token', K_VERIFIER = 'spotify-verifier', K_STATE = 'spo
 
 export interface Token { access: string; refresh: string; expires: number; scope: string }
 
+/**
+ * Jetonun herkesle paylaşıldığı yer (Supabase'de tek satır). Böylece bir kez bağlanınca
+ * her cihaz ve öbür oyuncu aynı Spotify hesabıyla, yeniden giriş yapmadan açılır.
+ * yaz(t, eski): eski verilmişse yalnızca satırdaki yenileme jetonu hâlâ o ise yazar (yarış olmasın).
+ */
+export interface OrtakJetonDeposu {
+  oku(): Promise<Token | null>;
+  yaz(t: Token, eskiRefresh?: string): Promise<boolean>;
+  sil(): Promise<void>;
+}
+
 /** Sitenin kendi adresi (sorgu ve # olmadan); Spotify'a dönüş adresi olarak gider */
 export const redirectUri = () => location.origin + location.pathname;
 
@@ -47,11 +58,23 @@ export class SpotifyAuth {
   private token: Token | null = null;
   private refreshing: Promise<Token | null> | null = null;
 
-  constructor(private clientId: string, private store: Storage = localStorage) {
+  constructor(private clientId: string, private store: Storage = localStorage, private ortak: OrtakJetonDeposu | null = null) {
     try { this.token = JSON.parse(store.getItem(K_TOKEN) ?? 'null'); } catch { this.token = null; }
   }
 
   get loggedIn() { return !!this.token; }
+
+  /** bu cihazda giriş yoksa ortak jetonu al */
+  async yukle() {
+    if (this.token || !this.ortak) return;
+    const t = await this.ortak.oku().catch(() => null);
+    if (t) this.kur(t);
+  }
+
+  private kur(t: Token) {
+    this.token = t;
+    this.store.setItem(K_TOKEN, JSON.stringify(t));
+  }
 
   /** Spotify giriş sayfasına git */
   async login() {
@@ -81,6 +104,7 @@ export class SpotifyAuth {
     if (err || state !== this.store.getItem(K_STATE)) { clean(); return false; }
     const verifier = this.store.getItem(K_VERIFIER) ?? '';
     const t = await this.request({ grant_type: 'authorization_code', code: code!, redirect_uri: redirectUri(), code_verifier: verifier });
+    if (t) { this.kur(t); await this.ortak?.yaz(t).catch(() => false); }
     this.store.removeItem(K_VERIFIER);
     this.store.removeItem(K_STATE);
     clean();
@@ -95,14 +119,42 @@ export class SpotifyAuth {
   }
 
   refresh(): Promise<Token | null> {
-    if (!this.token) return Promise.resolve(null);
-    this.refreshing ??= this.request({ grant_type: 'refresh_token', refresh_token: this.token.refresh }).finally(() => { this.refreshing = null; });
+    if (!this.token && !this.ortak) return Promise.resolve(null);
+    this.refreshing ??= this.yenile().finally(() => { this.refreshing = null; });
     return this.refreshing;
   }
 
-  logout() {
+  private async yenile(): Promise<Token | null> {
+    // önce: başka bir cihaz çoktan yenilemiş olabilir
+    if (this.ortak) {
+      const o = await this.ortak.oku().catch(() => null);
+      if (o && o.refresh !== this.token?.refresh) {
+        this.kur(o);
+        if (Date.now() < o.expires - 60_000) return o;
+      } else if (o && Date.now() < o.expires - 60_000 && o.access !== this.token?.access) { this.kur(o); return o; }
+    }
+    if (!this.token) return null;
+    const eski = this.token.refresh;
+    const t = await this.request({ grant_type: 'refresh_token', refresh_token: eski });
+    if (!t) {
+      // yenileme jetonu geçersiz: ortaktaki de aynısıysa onu da sil, yeniden bağlanmak gerekir
+      if (!this.token && this.ortak) { const o = await this.ortak.oku().catch(() => null); if (o?.refresh === eski) await this.ortak.sil().catch(() => {}); }
+      return null;
+    }
+    if (this.ortak && !(await this.ortak.yaz(t, eski).catch(() => true))) {
+      // aynı anda öbür cihaz yeniledi: onunkini kullan
+      const o = await this.ortak.oku().catch(() => null);
+      if (o) { this.kur(o); return o; }
+    }
+    this.kur(t);
+    return t;
+  }
+
+  /** herkesten: ortak jetonu da sil (bağlantıyı kes) */
+  logout(herkesten = false) {
     this.token = null;
     this.store.removeItem(K_TOKEN);
+    if (herkesten) void this.ortak?.sil().catch(() => {});
   }
 
   private async request(body: Record<string, string>): Promise<Token | null> {
@@ -117,8 +169,6 @@ export class SpotifyAuth {
       return null;
     }
     const j = await r.json() as { access_token: string; refresh_token?: string; expires_in: number; scope: string };
-    this.token = { access: j.access_token, refresh: j.refresh_token ?? this.token?.refresh ?? '', expires: Date.now() + j.expires_in * 1000, scope: j.scope };
-    this.store.setItem(K_TOKEN, JSON.stringify(this.token));
-    return this.token;
+    return { access: j.access_token, refresh: j.refresh_token ?? body.refresh_token ?? '', expires: Date.now() + j.expires_in * 1000, scope: j.scope };
   }
 }

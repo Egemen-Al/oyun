@@ -42,14 +42,14 @@ export class WebPlayer {
   onReady: (id: string) => void = () => {};
   onError: (msg: string) => void = () => {};
 
-  constructor(private token: () => Promise<string | null>) {}
+  constructor(private token: () => Promise<string | null>, private ad = 'Kış Dünyası') {}
 
   async start(volume = 0.5): Promise<boolean> {
     if (!sdkSupported()) return false;
     await loadSdk();
     if (!window.Spotify) return false;
     this.p = new window.Spotify.Player({
-      name: 'Kış Dünyası',
+      name: this.ad,
       volume,
       getOAuthToken: (cb) => { void this.token().then((t) => t && cb(t)); },
     });

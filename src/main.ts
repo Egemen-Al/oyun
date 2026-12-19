@@ -172,7 +172,8 @@ world.load().then(async () => {
       const k3 = kanal;
       void import('./music/music').then(async ({ Muzik }) => {
         const { mountMusicIsland } = await import('./ui/musicIsland');
-        const muzik = new Muzik(spotifyId, { id: ben.id, ad: ben.ad }, (m) => k3.muzikGonder(m));
+        const { supabaseJetonDeposu } = await import('./music/ortakJeton');
+        const muzik = new Muzik(spotifyId, { id: ben.id, ad: ben.ad }, (m) => k3.muzikGonder(m), supabaseJetonDeposu);
         k3.onMuzik = (m) => muzik.receive(m);
         k3.onYeniGelen = () => muzik.announceShared();
         mountMusicIsland(muzik);
