@@ -166,6 +166,19 @@ world.load().then(async () => {
     const k2 = kanal;
     ses = new SesliSohbet(ben.id, (m) => k2.sesGonder(m));
     kanal.onSes = (m) => void ses?.receive(m);
+    // Müzik (Spotify): Egemen'in Spotify uygulaması (istemci kimliği gizli değildir; .env ile değiştirilebilir)
+    const spotifyId = (import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined) || 'ba3773a59bed409d968ea3ca69a7beb7';
+    if (spotifyId) {
+      const k3 = kanal;
+      void import('./music/music').then(async ({ Muzik }) => {
+        const { mountMusicIsland } = await import('./ui/musicIsland');
+        const muzik = new Muzik(spotifyId, { id: ben.id, ad: ben.ad }, (m) => k3.muzikGonder(m));
+        k3.onMuzik = (m) => muzik.receive(m);
+        k3.onYeniGelen = () => muzik.announceShared();
+        mountMusicIsland(muzik);
+        await muzik.init();
+      });
+    }
     // Sesli sohbet düğmesi şimdilik kapalı: bağlantı kuruluyor ama ses duyulmuyor (altyapı yerinde duruyor)
     void mountVoiceButton;
   }
@@ -203,6 +216,7 @@ world.load().then(async () => {
       }, 6000));
     };
   }
+  if (import.meta.env.DEV && new URLSearchParams(location.search).get('muzik') === 'demo') void import('./music/demo').then((d) => d.startDemo());
   const cross = document.createElement('div');
   cross.className = 'nisangah';
   cross.innerHTML = '<svg viewBox="0 0 26 26" width="26" height="26"><g stroke="#111" stroke-width="3" stroke-linecap="round"><path d="M13 3v6M13 17v6M3 13h6M17 13h6"/></g></svg>';
