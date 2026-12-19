@@ -58,7 +58,9 @@ export class SpotifyApi {
     }
     if (r.status === 204 || r.status === 202) return null;
     const text = await r.text();
-    const j = text ? (JSON.parse(text) as Json) : null;
+    // ileri/geri gibi uçlar bazen 200 ile düz yazı (JSON olmayan) döndürüyor: hata sayma
+    let j: Json | null = null;
+    if (text) try { j = JSON.parse(text) as Json; } catch { j = null; }
     if (!r.ok) {
       const e = (j?.error ?? {}) as Json;
       throw new SpotifyError(r.status, String(e.reason ?? e.message ?? r.statusText));
