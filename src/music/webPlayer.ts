@@ -41,6 +41,8 @@ export class WebPlayer {
   private p: SdkPlayer | null = null;
   onReady: (id: string) => void = () => {};
   onError: (msg: string) => void = () => {};
+  /** çalarda bir şey değişti (şarkı geçti, durdu…) */
+  onState: () => void = () => {};
 
   constructor(private token: () => Promise<string | null>, private ad = 'Kış Dünyası') {}
 
@@ -53,6 +55,7 @@ export class WebPlayer {
       volume,
       getOAuthToken: (cb) => { void this.token().then((t) => t && cb(t)); },
     });
+    this.p.addListener('player_state_changed', () => this.onState());
     this.p.addListener('ready', ({ device_id }) => { this.deviceId = device_id ?? null; if (device_id) this.onReady(device_id); });
     this.p.addListener('not_ready', () => { this.deviceId = null; });
     for (const ev of ['initialization_error', 'authentication_error', 'account_error', 'playback_error']) {

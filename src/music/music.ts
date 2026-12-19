@@ -67,6 +67,14 @@ export class Muzik {
   get ready() { return this.loggedIn || this.guest; }
   get canBrowserPlay() { return sdkSupported(); }
 
+  /** sitedeki çalarda şarkı değişince hemen yenile (çok sık gelirse birleştir) */
+  private durumT = 0;
+  private cicekBagla() {
+    this.web.onReady = () => this.onChange();
+    this.web.onError = (m) => this.fail(m);
+    this.web.onState = () => { clearTimeout(this.durumT); this.durumT = window.setTimeout(() => void this.poll(), 300); };
+  }
+
   async init() {
     await this.auth.handleRedirect().catch(() => false);
     await this.auth.yukle();
@@ -77,8 +85,7 @@ export class Muzik {
       // Spotify artık /me'de "premium" bilgisini vermeyebiliyor: masaüstünde çaları her zaman aç,
       // Premium yoksa çalar kendisi "account_error" verir.
       if (sdkSupported() && !this.web.started) {
-        this.web.onReady = () => this.onChange();
-        this.web.onError = (m) => this.fail(m);
+        this.cicekBagla();
         void this.web.start(0.5);
       }
     } catch (e) { this.fail(e); }
@@ -117,7 +124,7 @@ export class Muzik {
     if (this.web.deviceId) return this.web.deviceId;
     // masaüstünde site kendisi çalar: çalar daha bağlanıyorsa onu bekle
     if (sdkSupported()) {
-      if (!this.web.started) { this.web.onReady = () => this.onChange(); this.web.onError = (m) => this.fail(m); void this.web.start(0.5); }
+      if (!this.web.started) { this.cicekBagla(); void this.web.start(0.5); }
       const id = await this.web.hazir();
       if (id) return id;
     }
@@ -129,7 +136,9 @@ export class Muzik {
   private async act(f: () => Promise<unknown>) {
     this.web.unlock();
     try { await f(); this.error = ''; } catch (e) { this.fail(e); }
+    // Spotify yeni durumu biraz geç bildirebiliyor: hemen ve biraz sonra yine bak
     setTimeout(() => void this.poll(), 350);
+    setTimeout(() => void this.poll(), 1500);
   }
   /** misafirken isteği ev sahibine yolla; yanıt gerekmiyorsa beklemez */
   private uzak(ne: Istek, x: { q?: string; uri?: string; ctx?: string; v?: number } = {}, yanit = false): Promise<MuzikMesaj & { t: 'yanit' }> {

@@ -39,6 +39,6 @@ export function startDemo() {
   m.api.playlistTracks = async () => SARKILAR;
   const SIRA: Track[] = [];
   m.queue = async (t) => { SIRA.push(t); };
-  m.upcoming = async () => [...SIRA, ...SARKILAR.slice(2)];
+  m.upcoming = async () => [...SIRA, ...SARKILAR.filter((x) => x.uri !== m.state?.track?.uri)];
   return mountMusicIsland(m);
 }
