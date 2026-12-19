@@ -61,6 +61,15 @@ export class WebPlayer {
     return this.p.connect();
   }
 
+  get started() { return !!this.p; }
+
+  /** çalar hazır olana kadar bekle (en çok ms); hazır değilse null */
+  async hazir(ms = 8000): Promise<string | null> {
+    const son = Date.now() + ms;
+    while (!this.deviceId && this.p && Date.now() < son) await new Promise((r) => setTimeout(r, 200));
+    return this.deviceId;
+  }
+
   /** tarayıcılar sesi ancak bir dokunuştan sonra açar */
   unlock() { void this.p?.activateElement?.(); }
   setVolume(v: number) { return this.p?.setVolume(Math.max(0, Math.min(1, v))); }

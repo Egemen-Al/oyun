@@ -69,7 +69,9 @@ export class Muzik {
     if (!this.auth.loggedIn) { this.onChange(); return; }
     try {
       this.me = await this.api.me();
-      if (this.me.premium && sdkSupported()) {
+      // Spotify artık /me'de "premium" bilgisini vermeyebiliyor: masaüstünde çaları her zaman aç,
+      // Premium yoksa çalar kendisi "account_error" verir.
+      if (sdkSupported() && !this.web.started) {
         this.web.onReady = () => this.onChange();
         this.web.onError = (m) => this.fail(m);
         void this.web.start(0.5);
@@ -107,9 +109,15 @@ export class Muzik {
   private async device(): Promise<string | undefined> {
     if (this.state?.device?.active) return undefined;
     if (this.web.deviceId) return this.web.deviceId;
+    // masaüstünde site kendisi çalar: çalar daha bağlanıyorsa onu bekle
+    if (sdkSupported()) {
+      if (!this.web.started) { this.web.onReady = () => this.onChange(); this.web.onError = (m) => this.fail(m); void this.web.start(0.5); }
+      const id = await this.web.hazir();
+      if (id) return id;
+    }
     const d = await this.api.devices();
     const pick = d.find((x) => x.active) ?? d[0];
-    if (!pick) throw new SpotifyError(404, 'Açık Spotify yok: telefonda Spotify uygulamasını aç');
+    if (!pick) throw new SpotifyError(404, sdkSupported() ? 'Sitedeki çalar açılamadı, sayfayı yenileyip tekrar dene' : 'Telefonda site müziği kendisi çalamıyor: bilgisayarda oyunu ya da Spotify uygulamasını aç');
     return pick.id;
   }
   private async act(f: () => Promise<unknown>) {
