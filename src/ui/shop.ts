@@ -216,6 +216,12 @@ export class ShopUI {
           tb.onclick = () => { this.toggle(false); if (!this.bm.isOrtak()) this.bm.setActive('ortak'); this.toggleInv(true, 'torba'); };
           row.append(tb);
         }
+        const oo = this.bm.ortakOrigin();
+        if (oo) {
+          const mv = el('button', '', 'Taşı');
+          mv.onclick = () => this.startMove(ov.num, oo.r, (o) => this.bm.moveWorld('ortak:' + ov.key, o));
+          row.append(mv);
+        }
         const leave = el('button', 'tehlike', ov.merged ? 'Sil' : 'Ayrıl');
         leave.onclick = async () => {
           const sil = !!ov.merged || confirm('Ortak set herkesten silinsin mi?\nTamam: herkesten sil · İptal: yalnızca sen ayrıl');

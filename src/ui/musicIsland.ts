@@ -1,9 +1,10 @@
 // Müzik adası: ekranın üst ortasında, iPhone'daki "Dynamic Island" gibi siyah bir hap.
 // Kapalıyken: kapak + çalan şarkı + ses dalgası. Dokununca büyür: kontroller, ses, arama, listeler, ortak liste.
+import { kaydirilabilir } from './kaydir';
 import type { Muzik } from '../music/music';
 import type { Playlist, Track } from '../music/spotifyApi';
 
-type Sekme = 'ara' | 'listeler' | 'ortak' | 'cihaz';
+type Sekme = 'ara' | 'sira' | 'listeler' | 'ortak' | 'cihaz';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
   const e = document.createElement(tag);
@@ -120,7 +121,7 @@ export function mountMusicIsland(m: Muzik) {
 
   const sekmeler = el('div', 'muzik-sekmeler');
   const sekmeDugme: Record<Sekme, HTMLButtonElement> = {} as Record<Sekme, HTMLButtonElement>;
-  for (const [k, t] of [['ara', 'Ara'], ['listeler', 'Listelerim'], ['ortak', 'Ortak liste'], ['cihaz', 'Cihaz']] as [Sekme, string][]) {
+  for (const [k, t] of [['ara', 'Ara'], ['sira', 'Sırada'], ['listeler', 'Listelerim'], ['ortak', 'Ortak liste'], ['cihaz', 'Cihaz']] as [Sekme, string][]) {
     const b = el('button', '', t);
     b.type = 'button';
     b.addEventListener('click', () => { sekme = sekme === k ? null : k; render(); void doldur(); });
@@ -165,44 +166,99 @@ export function mountMusicIsland(m: Muzik) {
     aramaT = window.setTimeout(async () => sarkilar(aramaSonuc, await m.search(aramaKutu.value).catch(() => [])), 300);
   });
 
-  /** şarkı satırları: dokun → çal, + → kuyruğa, ♥ → ortak listeye */
-  function sarkilar(kutu: HTMLElement, list: Track[], context?: string) {
-    kutu.replaceChildren(...list.map((t) => {
+  /** şarkı satırları: dokun → çal · sağa kaydır ya da ≡+ → sıraya · sola kaydır ya da + → ortak listeye */
+  function sarkilar(kutu: HTMLElement, list: Track[], context?: string, numara = false) {
+    const calanUri = m.state?.track?.uri;
+    kutu.replaceChildren(...list.map((t, n) => {
       const r = el('div', 'muzik-satir');
+      const sirayaEkle = () => { void m.queue(t); bildir(`Sıraya eklendi: ${t.name}`); };
+      const ortagaEkle = m.shared && context !== m.shared.uri ? () => { void m.addToShared(t); bildir(`"${m.shared!.name}" listesine eklendi`); } : undefined;
+      const arka = el('div', 'muzik-satir-arka');
+      const solIkon = el('span', 'sag-ikon'); solIkon.innerHTML = IKON.queue;
+      const sagIkon = el('span', 'sol-ikon'); sagIkon.innerHTML = IKON.plus;
+      arka.append(solIkon, sagIkon);
+      const on = el('div', 'muzik-satir-on');
       const i = el('img') as HTMLImageElement; i.src = t.image; i.alt = ''; i.loading = 'lazy';
       const y = el('div', 'muzik-satir-yazi'); y.append(el('b', '', t.name), el('span', '', t.artists));
-      const cal = el('button', 'muzik-satir-cal'); cal.type = 'button'; cal.append(i, y); cal.title = 'Çal';
+      const cal = el('button', 'muzik-satir-cal'); cal.type = 'button'; cal.title = 'Çal';
+      if (numara) cal.append(el('span', 'muzik-no', String(n + 1)));
+      cal.append(i, y);
+      if (t.ms) cal.append(el('span', 'muzik-sure', sure(t.ms)));
+      if (t.uri === calanUri) r.classList.add('simdi');
       cal.addEventListener('click', () => void m.playTrack(t, context));
-      const kuyruk = dugme(IKON.queue, 'Sıraya ekle', () => { void m.queue(t); kuyruk.classList.add('oldu'); }, 'kucuk');
-      r.append(cal, kuyruk);
-      if (m.shared && context !== m.shared.uri) {
-        const ekle = dugme(IKON.plus, `"${m.shared.name}" listesine ekle`, () => { void m.addToShared(t); ekle.classList.add('oldu'); }, 'kucuk');
-        r.append(ekle);
+      const kuyruk = dugme(IKON.queue, 'Sıraya ekle', () => { sirayaEkle(); kuyruk.classList.add('oldu'); }, 'kucuk');
+      on.append(cal, kuyruk);
+      if (ortagaEkle) {
+        const ekle = dugme(IKON.plus, `"${m.shared!.name}" listesine ekle`, () => { ortagaEkle(); ekle.classList.add('oldu'); }, 'kucuk');
+        on.append(ekle);
       }
+      r.append(arka, on);
+      kaydirilabilir(r, on, { sag: sirayaEkle, sol: ortagaEkle });
       return r;
     }));
     if (!list.length) kutu.append(el('p', 'muzik-bos', kutu === aramaSonuc && aramaKutu.value ? 'Bulunamadı' : 'Boş'));
   }
 
+  /** kısa bildirim (kaydırınca ne olduğunu göstermek için) */
+  const bildirim = el('div', 'muzik-bildirim');
+  let bildirimT = 0;
+  function bildir(yazi: string) {
+    bildirim.textContent = yazi;
+    bildirim.classList.add('gorunur');
+    clearTimeout(bildirimT);
+    bildirimT = window.setTimeout(() => bildirim.classList.remove('gorunur'), 1600);
+  }
+
+  /** bir listenin içi: üstte kapak, ad, çal ve karışık çal; altta şarkılar */
+  async function listeAc(kutu: HTMLElement, p: Playlist, geriDon: () => void) {
+    const bas = el('div', 'muzik-liste-bas');
+    const geriD = dugme(IKON.prev, 'Geri', geriDon, 'kucuk geri-ok');
+    const kap = el('img', 'muzik-liste-kapak') as HTMLImageElement; kap.src = p.image; kap.alt = '';
+    const yazi = el('div', 'muzik-satir-yazi'); yazi.append(el('b', '', p.name), el('span', '', `${p.count} şarkı · ${p.owner}`));
+    const calD = dugme(IKON.play, 'Listeyi çal', () => void m.playPlaylist(p), 'buyuk yesil');
+    bas.append(geriD, kap, yazi, calD);
+    const sarki = el('div', 'muzik-liste');
+    sarki.append(el('p', 'muzik-bos', 'Yükleniyor…'));
+    kutu.replaceChildren(bas, sarki);
+    panel.scrollTop = 0;
+    sarkilar(sarki, await m.playlistTracks(p.id).catch(() => []), p.uri, true);
+  }
+
   function listeler(kutu: HTMLElement, list: Playlist[]) {
-    kutu.replaceChildren(...list.map((p) => {
-      const r = el('div', 'muzik-satir');
-      const i = el('img') as HTMLImageElement; i.src = p.image; i.alt = ''; i.loading = 'lazy';
-      const y = el('div', 'muzik-satir-yazi'); y.append(el('b', '', p.name), el('span', '', `${p.count} şarkı · ${p.owner}${p.collaborative ? ' · ortak' : ''}`));
-      const ac = el('button', 'muzik-satir-cal'); ac.type = 'button'; ac.append(i, y); ac.title = 'Şarkıları göster';
-      ac.addEventListener('click', async () => { kutu.replaceChildren(el('p', 'muzik-bos', 'Yükleniyor…')); sarkilar(kutu, await m.playlistTracks(p.id).catch(() => []), p.uri); });
-      const cal = dugme(IKON.play, 'Listeyi çal', () => void m.playPlaylist(p), 'kucuk');
-      r.append(ac, cal);
-      return r;
-    }));
-    if (!list.length) kutu.append(el('p', 'muzik-bos', 'Liste yok'));
+    const ciz = () => {
+      kutu.replaceChildren(...list.map((p) => {
+        const r = el('div', 'muzik-satir');
+        const on = el('div', 'muzik-satir-on');
+        const i = el('img') as HTMLImageElement; i.src = p.image; i.alt = ''; i.loading = 'lazy';
+        const y = el('div', 'muzik-satir-yazi'); y.append(el('b', '', p.name), el('span', '', `${p.count} şarkı · ${p.owner}${p.collaborative ? ' · ortak' : ''}`));
+        const ac = el('button', 'muzik-satir-cal'); ac.type = 'button'; ac.append(i, y); ac.title = 'Şarkıları göster';
+        if (m.state?.context === p.uri) r.classList.add('simdi');
+        ac.addEventListener('click', () => void listeAc(kutu, p, ciz));
+        const cal = dugme(IKON.play, 'Listeyi çal', () => void m.playPlaylist(p), 'kucuk');
+        on.append(ac, cal);
+        r.append(on);
+        return r;
+      }));
+      if (!list.length) kutu.append(el('p', 'muzik-bos', 'Liste yok'));
+    };
+    ciz();
   }
 
   async function doldur() {
     if (!sekme) return;
     if (sekme === 'ara') { panel.replaceChildren(aramaKutu, aramaSonuc); aramaKutu.focus(); return; }
     panel.replaceChildren(el('p', 'muzik-bos', 'Yükleniyor…'));
-    if (sekme === 'listeler') {
+    if (sekme === 'sira') {
+      const t = m.state?.track;
+      const simdi = el('div', 'muzik-liste');
+      if (t) sarkilar(simdi, [t], m.state?.context ?? undefined);
+      const sonra = el('div', 'muzik-liste');
+      panel.replaceChildren(el('p', 'muzik-baslik', 'Şimdi çalan'), simdi, el('p', 'muzik-baslik', 'Sırada'), sonra);
+      if (!t) simdi.append(el('p', 'muzik-bos', 'Bir şey çalmıyor'));
+      const l = await m.upcoming().catch(() => []);
+      sarkilar(sonra, l.slice(0, 30));
+      if (!l.length) sonra.replaceChildren(el('p', 'muzik-bos', 'Sıra boş. Bir şarkıyı sağa kaydırınca buraya gelir.'));
+    } else if (sekme === 'listeler') {
       const yeni = el('button', 'muzik-link', '+ Yeni liste');
       yeni.type = 'button';
       yeni.addEventListener('click', async () => {
@@ -230,8 +286,8 @@ export function mountMusicIsland(m: Muzik) {
       cal.addEventListener('click', () => void m.playPlaylist({ uri: s.uri } as Playlist));
       bas.append(el('b', '', s.name), cal);
       const kutu = el('div', 'muzik-liste');
-      panel.replaceChildren(bas, el('p', 'muzik-ipucu', 'Ara sekmesindeki + ile buraya şarkı eklenir.'), kutu);
-      sarkilar(kutu, await m.sharedTracks().catch(() => []), s.uri);
+      panel.replaceChildren(bas, el('p', 'muzik-ipucu', 'Ara sekmesinde bir şarkıyı sola kaydır ya da + ile buraya ekle.'), kutu);
+      sarkilar(kutu, await m.sharedTracks().catch(() => []), s.uri, true);
     } else if (sekme === 'cihaz') {
       const d = await m.devices();
       const kutu = el('div', 'muzik-liste');
@@ -293,7 +349,7 @@ export function mountMusicIsland(m: Muzik) {
 
     const parts: HTMLElement[] = [ust, ilerleme, kontrol, ses, davet, hata, birlikte, sekmeler];
     if (sekme) parts.push(panel);
-    parts.push(alt);
+    parts.push(alt, bildirim);
     if (kart.childElementCount !== parts.length || parts.some((p, i) => kart.children[i] !== p)) kart.replaceChildren(...parts);
     tick();
   }

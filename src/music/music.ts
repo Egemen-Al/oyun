@@ -14,7 +14,7 @@ export type MuzikMesaj =
   | { t: 'istek'; from: string; ad: string; to: string; rid: string; ne: Istek; q?: string; uri?: string; ctx?: string; v?: number }
   | { t: 'yanit'; from: string; ad: string; to: string; rid: string; tracks?: Track[]; playlists?: Playlist[]; hata?: string };
 
-export type Istek = 'ara' | 'cal' | 'liste-cal' | 'kuyruk' | 'dur' | 'ileri' | 'geri' | 'seek' | 'ses' | 'karisik' | 'tekrar' | 'listeler' | 'liste' | 'ortak' | 'ortak-ekle' | 'ortak-yap' | 'liste-yap';
+export type Istek = 'ara' | 'cal' | 'liste-cal' | 'kuyruk' | 'dur' | 'ileri' | 'geri' | 'seek' | 'ses' | 'karisik' | 'tekrar' | 'listeler' | 'liste' | 'ortak' | 'ortak-ekle' | 'ortak-yap' | 'liste-yap' | 'sira';
 
 const K_ORTAK = 'muzik-ortak-liste', K_BIRLIKTE = 'muzik-birlikte';
 
@@ -131,6 +131,7 @@ export class Muzik {
   async search(q: string): Promise<Track[]> { return this.guest ? (await this.uzak('ara', { q }, true)).tracks ?? [] : this.api.search(q); }
   async playlistsList(): Promise<Playlist[]> { return this.guest ? (await this.uzak('listeler', {}, true)).playlists ?? [] : this.api.playlists(); }
   async playlistTracks(id: string): Promise<Track[]> { return this.guest ? (await this.uzak('liste', { uri: id }, true)).tracks ?? [] : this.api.playlistTracks(id); }
+  async upcoming(): Promise<Track[]> { return this.guest ? (await this.uzak('sira', {}, true)).tracks ?? [] : this.api.upcoming(); }
   async createPlaylist(name: string) { if (this.guest) await this.uzak('liste-yap', { q: name }, true); else await this.api.createPlaylist(name); }
 
   toggle() { if (this.guest) return this.uzak('dur'); return this.act(async () => (this.state?.playing ? this.api.pause() : this.api.play({ deviceId: await this.device() }))); }
@@ -214,6 +215,7 @@ export class Muzik {
         case 'ara': return yanit({ tracks: await this.api.search(String(m.q ?? '')) });
         case 'listeler': return yanit({ playlists: await this.api.playlists() });
         case 'liste': return yanit({ tracks: await this.api.playlistTracks(String(m.uri)) });
+        case 'sira': return yanit({ tracks: await this.api.upcoming() });
         case 'ortak': return yanit({ tracks: await this.sharedTracks() });
         case 'liste-yap': await this.api.createPlaylist(String(m.q ?? 'Yeni liste')); return yanit();
         case 'ortak-yap': await this.createShared(String(m.q ?? 'Ortak liste')); return yanit();

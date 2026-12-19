@@ -37,5 +37,8 @@ export function startDemo() {
   m.api.search = async (q) => SARKILAR.filter((t) => (t.name + t.artists).toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')));
   m.api.playlists = async () => LISTELER;
   m.api.playlistTracks = async () => SARKILAR;
+  const SIRA: Track[] = [];
+  m.queue = async (t) => { SIRA.push(t); };
+  m.upcoming = async () => [...SIRA, ...SARKILAR.slice(2)];
   return mountMusicIsland(m);
 }

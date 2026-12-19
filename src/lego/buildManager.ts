@@ -366,6 +366,9 @@ export class BuildManager {
     await this.rebuild();
   }
 
+  /** ortak setin (yapılırken de) şu anki yeri */
+  ortakOrigin(): Origin | null { const v = this.myOrtak(); return v ? this.movedOrigin('ortak:' + v.key, v.origin) : null; }
+
   private movedOrigin(k: string, o: Origin): Origin {
     let best: { o: Origin; t: number } | null = null;
     for (const s of this.states.values()) for (const m of s.tasima ?? []) if (m.k === k && (!best || m.t > best.t)) best = m;
