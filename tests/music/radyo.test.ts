@@ -77,3 +77,21 @@ describe('radyo adaylarını toplama', () => {
     expect(r.map((x) => x.id).sort()).toEqual(['b', 'k']);
   });
 });
+
+import { dilTahmini, baskinDil } from '../../src/music/radyo';
+
+describe('şarkı dili', () => {
+  it('Türkçe harf ya da sözcük varsa tr', () => {
+    expect(dilTahmini('Kennedy\'i Ben Vurdum')).toBe('tr');
+    expect(dilTahmini('Kör')).toBe('tr');
+    expect(dilTahmini('Kardan Adam')).toBe('?');
+  });
+  it('İngilizce sözcükler varsa en', () => {
+    expect(dilTahmini('(When You Gonna) Give It Up to Me')).toBe('en');
+    expect(dilTahmini('Shape of You')).toBe('en');
+  });
+  it('belirsiz şarkıların dili sanatçının öbür şarkılarından çıkar', () => {
+    expect(baskinDil(['Kaptan', 'Maraton', 'Kör', 'Keşke'])).toBe('tr');
+    expect(baskinDil(['Kaptan'])).toBe('?');
+  });
+});

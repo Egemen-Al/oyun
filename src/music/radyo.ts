@@ -13,6 +13,33 @@ export interface Aday { t: Track; puan: number }
 export function temelAd(ad: string): string {
   return ad.toLocaleLowerCase('tr').replace(/\s*[([].*$/, '').replace(/\s+-\s+.*$/, '').replace(/\s+/g, ' ').trim();
 }
+// ---------- dil: Türkçe şarkıdan sonra İngilizce gelmesin ----------
+const TR_SOZ = new Set('ben sen o biz siz onlar bir ve bu şu ne da de ki mi mu mı mü yok var değil gel git aşk aşkım sevgilim canım gönül kalp yar yalan gece gün hayat dünya olmaz oldu bana sana beni seni her hiç gibi için kadar artık yine daha çok bile neden nasıl kim deli güzel sevda ayrılık hasret'.split(' '));
+const EN_SOZ = new Set('the you me my your i i\'m it to up gonna wanna love baby of in on and is are be don\'t can\'t we she he they this that what when with for all no yeah oh feat remix girl boy night heart time just like get got want need know'.split(' '));
+
+/** şarkı adından dil: 'tr', 'en' ya da belli değil */
+export function dilTahmini(ad: string): 'tr' | 'en' | '?' {
+  // Türkçe küçük harfe çevirmek "It"i "ıt" yapar; o yüzden harf kontrolü ham adda, sözcükler düz küçük harfle
+  const a = ad.replace(/\s*[-–]\s*(remix|mix|edit|version|remaster).*$/i, '');
+  if (/[çğışöüÇĞİŞÖÜ]/.test(a)) return 'tr';
+  const soz = a.toLowerCase().replace(/[()[\].,!?"]/g, ' ').split(/\s+/).filter(Boolean);
+  let tr = 0, en = 0;
+  for (const w of soz) { if (TR_SOZ.has(w)) tr++; if (EN_SOZ.has(w)) en++; }
+  if (tr > en) return 'tr';
+  if (en > tr) return 'en';
+  return '?';
+}
+
+/** birkaç şarkı adından baskın dil (en az 2 belli şarkı ve açık çoğunluk) */
+export function baskinDil(adlar: string[]): 'tr' | 'en' | '?' {
+  let tr = 0, en = 0;
+  for (const a of adlar) { const d = dilTahmini(a); if (d === 'tr') tr++; else if (d === 'en') en++; }
+  if (tr + en < 2) return '?';
+  if (tr >= (tr + en) * 0.7) return 'tr';
+  if (en >= (tr + en) * 0.7) return 'en';
+  return '?';
+}
+
 const anaSanatci = (t: Track) => (t.artists.split(',')[0] ?? '').trim().toLocaleLowerCase('tr');
 
 /**
@@ -107,7 +134,8 @@ export async function radyoTopla(api: SpotifyApi, seed: Track, n = 25, bekle = 1
     for (const l of listeler) { ekle(l, 2.5); for (const t of l) benzerSanatci.add(anaSanatci(t)); }
   })().catch(() => {}));
   // 3) aynı ve konuk sanatçıların başka şarkıları
-  for (const [k, s] of sanatcilar.slice(0, 3).entries()) isler.push(api.search(`artist:"${s}"`).then((l) => ekle(l, k === 0 ? 2 : 1.5)).catch(() => {}));
+  const sanatciAdlari: string[] = [seed.name];
+  for (const [k, s] of sanatcilar.slice(0, 3).entries()) isler.push(api.search(`artist:"${s}"`).then((l) => { ekle(l, k === 0 ? 2 : 1.5); if (k === 0) sanatciAdlari.push(...l.map((t) => t.name)); }).catch(() => {}));
   // 4) ana sanatçının bir iki albümünden
   if (ids[0]) isler.push((async () => {
     const al = await api.artistAlbums(ids[0]);
@@ -120,6 +148,11 @@ export async function radyoTopla(api: SpotifyApi, seed: Track, n = 25, bekle = 1
 
   await sure(Promise.all(isler), bekle, []);
   // zevk listesinden benzer sanatçılarınki çok, öbürleri az puan alır
-  for (const t of zevk) adaylar.push({ t, puan: benzerSanatci.has(anaSanatci(t)) ? 2.5 : 0.4 });
-  return radyoSirala(seed, adaylar, n);
+  // zevk listesinden yalnızca benzer sanatçılarınki
+  for (const t of zevk) if (benzerSanatci.has(anaSanatci(t))) adaylar.push({ t, puan: 2.5 });
+  // dil: şarkı belli değilse sanatçının öbür şarkılarına bak; öbür dildekileri çıkar
+  let dil = dilTahmini(seed.name);
+  if (dil === '?') dil = baskinDil(sanatciAdlari);
+  const uygun = dil === '?' ? adaylar : adaylar.filter((a) => { const d = dilTahmini(a.t.name); return d === '?' || d === dil; });
+  return radyoSirala(seed, uygun, n);
 }
